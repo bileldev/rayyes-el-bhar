@@ -40,9 +40,7 @@ Le fichier `.env` contient l'adresse du projet Supabase et sa clé publique (pr�
 npm run build:web   # crée le dossier dist/
 ```
 
-Le site est en ligne sur **https://rayyes-el-bhar.pages.dev** (projet Cloudflare Pages `rayyes-el-bhar`).
-
-Chaque push sur `main` le republie grâce à `.github/workflows/deploy-web.yml`. Il faut une seule fois ajouter le secret `CLOUDFLARE_API_TOKEN` dans GitHub (Settings → Secrets and variables → Actions) : une clé API Cloudflare avec la permission « Cloudflare Pages : Edit ». Le fichier `public/_redirects` renvoie toutes les adresses vers l'app.
+Le site est publié par **Cloudflare Workers** (Worker `rayyes-el-bhar`), relié à ce dépôt GitHub : chaque push sur `main` lance `npx wrangler deploy`, qui construit le site (`build.command` dans `wrangler.jsonc`) puis publie le dossier `dist/`. Les adresses inconnues renvoient vers l'app (`not_found_handling: single-page-application`).
 
 ## Base de données (Supabase)
 

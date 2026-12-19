@@ -1,0 +1,15 @@
+{
+  // Site web de رَيِّس البحار servi par Cloudflare Workers (fichiers statiques).
+  // Cloudflare Workers Builds lance « npx wrangler deploy » à chaque push sur main :
+  // wrangler exécute d'abord la commande de build ci-dessous, puis publie dist/.
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "rayyes-el-bhar",
+  "compatibility_date": "2026-12-17",
+  "build": {
+    "command": "node scripts/build-web.js dist"
+  },
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
