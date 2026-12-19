@@ -1,17 +1,20 @@
 {
   "expo": {
-    "name": "rayyes",
-    "slug": "rayyes",
+    "name": "رَيِّس البحار",
+    "slug": "rayyes-el-bhar",
+    "scheme": "rayyes",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "tn.rayyeselbhar.app"
     },
     "android": {
+      "package": "tn.rayyeselbhar.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0C466A",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -19,7 +22,29 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "output": "single",
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png",
+      "name": "رَيِّس البحار · Rayyes el Bhar",
+      "shortName": "رَيِّس البحار",
+      "themeColor": "#0C466A",
+      "backgroundColor": "#0C466A"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-localization",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0C466A",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200
+        }
+      ]
+    ],
+    "extra": {
+      "supportsRTL": true
     }
   }
 }

@@ -1,0 +1,80 @@
+{
+  "app": { "name": "Rayyes el Bhar", "tagline": "Le transport du poisson et du matériel de pêche, de port en port." },
+  "common": {
+    "save": "Enregistrer", "cancel": "Annuler", "back": "Retour", "loading": "Chargement…", "error": "Erreur",
+    "retry": "Réessayer", "dt": "{{n}} DT", "kg": "{{n}} kg", "yes": "Oui", "no": "Non", "refresh": "Actualiser",
+    "required": "Champ obligatoire", "demoBanner": "Mode démo : les données restent sur cet appareil."
+  },
+  "auth": {
+    "login": "Se connecter", "signup": "Créer un compte", "email": "E-mail", "password": "Mot de passe",
+    "noAccount": "Pas encore de compte ? Inscris-toi", "haveAccount": "Déjà un compte ? Connecte-toi",
+    "checkEmail": "Compte créé. Ouvre l'e-mail de confirmation puis connecte-toi.",
+    "logout": "Se déconnecter", "demoHint": "Démo : admin@demo.tn ou patron@demo.tn, mot de passe demo1234"
+  },
+  "onboarding": {
+    "title": "Ton profil", "whoAreYou": "Tu es…", "patron": "Patron", "patronDesc": "Je publie des transports à faire",
+    "driver": "Chauffeur", "driverDesc": "Je transporte la marchandise", "fullName": "Nom et prénom",
+    "phone": "Téléphone", "phoneHint": "+216 …", "governorate": "Gouvernorat", "continue": "Continuer"
+  },
+  "nav": { "home": "Accueil", "profile": "Profil", "admin": "Administration" },
+  "cargo": { "fresh_fish": "Poisson frais", "boxes": "Caisses", "nets": "Filets", "engine": "Moteur", "ice": "Glace", "other": "Autre" },
+  "vehicleType": { "frigo": "Camion frigorifique", "isotherme": "Camion isotherme", "pickup": "Pick-up", "plateau": "Plateau" },
+  "status": {
+    "pending_payment": "En attente de paiement", "open": "Ouverte", "accepted": "Acceptée",
+    "en_route": "En route", "delivered": "Livrée", "cancelled": "Annulée"
+  },
+  "patron": {
+    "title": "Mes demandes", "new": "Nouvelle demande", "empty": "Aucune demande pour l'instant.",
+    "payToPublish": "Payer {{n}} DT pour publier"
+  },
+  "form": {
+    "cargo": "Type de charge", "weight": "Poids (kg)", "cold": "Froid nécessaire", "from": "Départ", "to": "Arrivée",
+    "placeHint": "Port, marché ou n'importe quel lieu", "suggested": "Ports suggérés", "date": "Date (AAAA-MM-JJ)",
+    "time": "Heure (HH:MM)", "price": "Prix proposé pour le trajet (DT, facultatif)", "notes": "Remarques",
+    "submit": "Créer la demande", "feeNote": "La demande sera visible des chauffeurs après paiement de {{n}} DT.",
+    "invalidDate": "Date ou heure invalide"
+  },
+  "driver": {
+    "title": "Courses disponibles", "myTrips": "Mes courses", "search": "Rechercher", "coldOnly": "Seulement froid",
+    "anyDate": "Toutes dates", "empty": "Aucune course ouverte pour cette recherche.",
+    "noVehicle": "Ajoute ton véhicule pour commencer.", "addVehicle": "Ajouter mon véhicule",
+    "vehiclePending": "Ton véhicule attend la validation de l'admin.",
+    "noSub": "Abonnement inactif : paie {{n}} DT par mois pour voir et accepter les courses.",
+    "subPending": "Paiement d'abonnement envoyé, en attente de validation.",
+    "subUntil": "Abonné jusqu'au {{date}}", "subscribe": "Payer l'abonnement", "accept": "Accepter la course"
+  },
+  "vehicle": {
+    "title": "Mon véhicule", "type": "Type de véhicule", "capacity": "Capacité (kg)", "plate": "Immatriculation",
+    "docs": "Permis et carte grise", "docsHint": "Numéro du permis, numéro de la carte grise", "validated": "Validé",
+    "notValidated": "En attente de validation", "resubmitNote": "Toute modification repasse en validation."
+  },
+  "request": {
+    "title": "Détail de la course", "route": "Trajet", "pickup": "Enlèvement", "load": "Charge", "price": "Prix proposé",
+    "notes": "Remarques", "contact": "Contact", "call": "Appeler", "patron": "Patron", "driver": "Chauffeur",
+    "markEnRoute": "Je suis en route", "markDelivered": "Marquer livrée", "cancel": "Annuler la demande",
+    "rate": "Noter", "rated": "Merci pour ta note.", "notFound": "Course introuvable ou non visible.",
+    "paymentPending": "Paiement envoyé, en attente de validation par l'admin."
+  },
+  "pay": {
+    "title": "Paiement", "subscription": "Abonnement chauffeur (30 jours)", "requestFee": "Frais de publication",
+    "amount": "Montant : {{n}} DT", "method": "Moyen de paiement", "d17": "D17 (La Poste)", "flouci": "Flouci",
+    "cash": "Espèces", "sendTo": "Envoie le montant au numéro : {{num}}", "numberSoon": "Le numéro de paiement sera affiché ici.",
+    "reference": "Référence de la transaction", "referenceHint": "Numéro de transaction ou nom du déposant",
+    "submit": "J'ai payé, envoyer", "sent": "Paiement envoyé. L'admin le valide sous 24 h.", "history": "Mes paiements",
+    "pending": "En attente", "approved": "Validé", "rejected": "Refusé"
+  },
+  "admin": {
+    "title": "Administration", "payments": "Paiements à valider", "drivers": "Chauffeurs", "stats": "Chiffres",
+    "approve": "Valider", "reject": "Refuser", "noPayments": "Aucun paiement en attente.", "noDrivers": "Aucun chauffeur inscrit.",
+    "validate": "Valider le véhicule", "unvalidate": "Retirer la validation", "statDrivers": "Chauffeurs",
+    "statPatrons": "Patrons", "statOpen": "Demandes ouvertes", "statDelivered": "Courses livrées", "statRevenue": "Encaissé"
+  },
+  "profile": { "title": "Profil", "language": "Langue", "role": "Rôle", "rating": "Note : {{avg}} / 5 ({{n}} avis)", "noRating": "Pas encore noté" },
+  "errors": {
+    "subscription_required": "Abonnement actif et véhicule validé requis.",
+    "already_taken": "Cette course a déjà été prise.",
+    "Invalid login credentials": "E-mail ou mot de passe incorrect.",
+    "User already registered": "Ce compte existe déjà.",
+    "Email not confirmed": "Confirme d'abord ton e-mail."
+  }
+}
