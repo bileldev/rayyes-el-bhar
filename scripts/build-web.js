@@ -33,9 +33,12 @@ if (!html.includes('rel="manifest"')) {
     '<meta name="apple-mobile-web-app-capable" content="yes" />',
     '<meta name="mobile-web-app-capable" content="yes" />',
     '<meta name="apple-mobile-web-app-title" content="رَيِّس البحار" />',
+    `<meta name="rayyes-build" content="${buildId}" />`,
     '</head>',
   ].join('\n'));
-  fs.writeFileSync(indexPath, html);
 }
+// Le numéro de version est lu dans la page (et non dans le JavaScript, que le cache de build peut réutiliser).
+html = html.replace(/<meta name="rayyes-build" content="[^"]*" \/>/, `<meta name="rayyes-build" content="${buildId}" />`);
+fs.writeFileSync(indexPath, html);
 fs.writeFileSync(path.join(out, 'version.json'), JSON.stringify({ version: buildId }) + '\n');
 console.log(`Version web ${buildId} prête dans ${out}/`);

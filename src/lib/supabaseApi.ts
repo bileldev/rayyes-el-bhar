@@ -18,6 +18,9 @@ export function createSupabaseApi(url: string, key: string): Api {
     auth: { storage: storage as any, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
   });
 
+  // Enregistrement de l'appareil en cours après une connexion : les vérifications l'attendent.
+  let claiming: Promise<void> | null = null;
+
   const uid = async () => (await sb.auth.getSession()).data.session?.user.id ?? null;
   const requireUid = async () => {
     const id = await uid();
@@ -40,7 +43,8 @@ export function createSupabaseApi(url: string, key: string): Api {
     async signIn(email, password) {
       const res = await sb.auth.signInWithPassword({ email, password });
       if (res.error) throw new Error(res.error.message);
-      await this.claimDevice();
+      claiming = this.claimDevice();
+      await claiming;
     },
     async signOut() {
       await sb.auth.signOut({ scope: 'local' });
@@ -55,6 +59,7 @@ export function createSupabaseApi(url: string, key: string): Api {
       if (SINGLE_DEVICE_ROLES.includes(prof.role)) await sb.auth.signOut({ scope: 'others' }).catch(() => {});
     },
     async isCurrentDevice() {
+      if (claiming) await claiming.catch(() => {});
       if (!(await uid())) return true;
       const res = await sb.rpc('is_current_device', { dev: await getDeviceId() });
       if (res.error) return true; // hors ligne : on ne déconnecte pas pour rien

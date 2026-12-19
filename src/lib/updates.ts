@@ -2,16 +2,21 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import * as Updates from 'expo-updates';
 
-const BUILD_ID = process.env.EXPO_PUBLIC_BUILD_ID ?? 'dev';
+// Numéro de la version chargée, écrit dans index.html par scripts/build-web.js.
+function currentBuildId() {
+  if (typeof document === 'undefined') return 'dev';
+  return document.querySelector('meta[name="rayyes-build"]')?.getAttribute('content') ?? 'dev';
+}
 const CHECK_EVERY_MS = 5 * 60_000;
 
 async function webHasNewVersion() {
-  if (BUILD_ID === 'dev' || typeof window === 'undefined') return false;
+  const current = currentBuildId();
+  if (current === 'dev' || typeof window === 'undefined') return false;
   try {
     const res = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) return false;
     const { version } = await res.json();
-    return !!version && version !== BUILD_ID;
+    return !!version && version !== current;
   } catch {
     return false;
   }
@@ -43,8 +48,8 @@ export function useAppUpdates() {
     if (Platform.OS === 'web') {
       if (!(await webHasNewVersion())) return;
       const key = 'rayyes-reloaded-for';
-      if (atLaunch && sessionStorage.getItem(key) !== BUILD_ID) {
-        sessionStorage.setItem(key, BUILD_ID);
+      if (atLaunch && sessionStorage.getItem(key) !== currentBuildId()) {
+        sessionStorage.setItem(key, currentBuildId());
         window.location.reload();
         return;
       }
