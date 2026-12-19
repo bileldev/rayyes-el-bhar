@@ -23,5 +23,19 @@ if (fs.existsSync(nm)) {
     if (fixed !== src) fs.writeFileSync(f, fixed);
   }
 }
+// Rend le site installable sur l'écran d'accueil (Android et iPhone).
+const indexPath = path.join(out, 'index.html');
+let html = fs.readFileSync(indexPath, 'utf8');
+if (!html.includes('rel="manifest"')) {
+  html = html.replace('</head>', [
+    '<link rel="manifest" href="/manifest.json" />',
+    '<link rel="apple-touch-icon" href="/pwa-192.png" />',
+    '<meta name="apple-mobile-web-app-capable" content="yes" />',
+    '<meta name="mobile-web-app-capable" content="yes" />',
+    '<meta name="apple-mobile-web-app-title" content="رَيِّس البحار" />',
+    '</head>',
+  ].join('\n'));
+  fs.writeFileSync(indexPath, html);
+}
 fs.writeFileSync(path.join(out, 'version.json'), JSON.stringify({ version: buildId }) + '\n');
 console.log(`Version web ${buildId} prête dans ${out}/`);
