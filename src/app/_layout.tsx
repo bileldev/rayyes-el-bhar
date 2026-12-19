@@ -3,7 +3,7 @@ import React, { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
-import { useFonts, Cairo_400Regular, Cairo_600SemiBold, Cairo_700Bold } from '@expo-google-fonts/cairo';
+import { useFonts } from 'expo-font';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider, useSession } from '@/lib/session';
 import { Loading } from '@/components/ui';
@@ -15,8 +15,13 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function Gate() {
   const { ready } = useSession();
-  const [fontsLoaded] = useFonts({ Cairo_400Regular, Cairo_600SemiBold, Cairo_700Bold });
-  const done = ready && fontsLoaded;
+  const [fontsLoaded, fontError] = useFonts({
+    Cairo_400Regular: require('../../assets/fonts/Cairo_400Regular.ttf'),
+    Cairo_600SemiBold: require('../../assets/fonts/Cairo_600SemiBold.ttf'),
+    Cairo_700Bold: require('../../assets/fonts/Cairo_700Bold.ttf'),
+  });
+  // Si une police ne charge pas, l'app s'ouvre quand même avec la police du système.
+  const done = ready && (fontsLoaded || !!fontError);
   useEffect(() => { if (done) SplashScreen.hideAsync().catch(() => {}); }, [done]);
   if (!done) return <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: 'center' }}><Loading /></View>;
   return (

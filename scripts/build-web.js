@@ -10,5 +10,18 @@ execSync(`npx expo export --platform web --output-dir ${out}`, {
   stdio: 'inherit',
   env: { ...process.env, EXPO_PUBLIC_BUILD_ID: buildId },
 });
+// Cloudflare Pages ignore les dossiers nommés node_modules : on renomme celui des assets
+// (icônes d'expo-router, etc.) et on corrige les chemins dans les fichiers générés.
+const nm = path.join(out, 'assets', 'node_modules');
+if (fs.existsSync(nm)) {
+  fs.renameSync(nm, path.join(out, 'assets', 'pkg'));
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]);
+  for (const f of walk(out).filter((f) => /\.(js|html|json|css)$/.test(f))) {
+    const src = fs.readFileSync(f, 'utf8');
+    const fixed = src.split('/assets/node_modules/').join('/assets/pkg/');
+    if (fixed !== src) fs.writeFileSync(f, fixed);
+  }
+}
 fs.writeFileSync(path.join(out, 'version.json'), JSON.stringify({ version: buildId }) + '\n');
 console.log(`Version web ${buildId} prête dans ${out}/`);

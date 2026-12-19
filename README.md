@@ -40,7 +40,9 @@ Le fichier `.env` contient l'adresse du projet Supabase et sa clé publique (pr�
 npm run build:web   # crée le dossier dist/
 ```
 
-Sur Cloudflare Pages : connecter ce dépôt, commande de build `npx expo export --platform web`, dossier de sortie `dist`, et ajouter les variables `EXPO_PUBLIC_SUPABASE_URL` et `EXPO_PUBLIC_SUPABASE_KEY`. Le fichier `public/_redirects` renvoie toutes les adresses vers l'app.
+Le site est en ligne sur **https://rayyes-el-bhar.pages.dev** (projet Cloudflare Pages `rayyes-el-bhar`).
+
+Chaque push sur `main` le republie grâce à `.github/workflows/deploy-web.yml`. Il faut une seule fois ajouter le secret `CLOUDFLARE_API_TOKEN` dans GitHub (Settings → Secrets and variables → Actions) : une clé API Cloudflare avec la permission « Cloudflare Pages : Edit ». Le fichier `public/_redirects` renvoie toutes les adresses vers l'app.
 
 ## Base de données (Supabase)
 
