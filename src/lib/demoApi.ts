@@ -110,6 +110,9 @@ export function createDemoApi(): Api {
     async signOut() {
       const s = await load(); s.session = null; await save(); notify(null);
     },
+    // En démo, tout reste sur cet appareil : il est toujours le bon.
+    async claimDevice() {},
+    async isCurrentDevice() { return true; },
 
     async getMyProfile() { const s = await load(); return profileOf(s, s.session); },
     async saveMyProfile(p) {

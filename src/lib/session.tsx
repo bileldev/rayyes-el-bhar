@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { AppState, Platform } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { api } from './api';
 import { loadSavedLang, setLang as setLangI18n } from '@/i18n';
@@ -11,6 +12,9 @@ interface SessionValue {
   lang: Lang;
   refreshProfile: () => Promise<void>;
   setLang: (l: Lang) => Promise<void>;
+  /** Vrai si l'app vient de déconnecter ce compte parce qu'il a été ouvert ailleurs. */
+  kicked: boolean;
+  clearKicked: () => void;
 }
 
 const Ctx = createContext<SessionValue | null>(null);
@@ -20,6 +24,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [kicked, setKicked] = useState(false);
 
   const refreshProfile = useCallback(async () => {
     try {
@@ -50,6 +55,30 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     };
   }, [refreshProfile]);
 
+  // Vérifie régulièrement que ce compte n'a pas été ouvert sur un autre appareil.
+  useEffect(() => {
+    if (!userId) return;
+    let stopped = false;
+    const verify = async () => {
+      if (stopped) return;
+      if (!(await api.isCurrentDevice())) {
+        setKicked(true);
+        await api.signOut();
+      }
+    };
+    verify();
+    const timer = setInterval(verify, 60_000);
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') verify(); });
+    const onVis = () => { if (typeof document !== 'undefined' && document.visibilityState === 'visible') verify(); };
+    if (Platform.OS === 'web' && typeof document !== 'undefined') document.addEventListener('visibilitychange', onVis);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      sub.remove();
+      if (Platform.OS === 'web' && typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [userId]);
+
   const setLang = useCallback(async (l: Lang) => {
     await setLangI18n(l);
     if (profile && profile.lang !== l) {
@@ -62,7 +91,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, [profile]);
 
   return (
-    <Ctx.Provider value={{ ready, userId, profile, lang: (i18n.language as Lang) ?? 'ar', refreshProfile, setLang }}>
+    <Ctx.Provider value={{ ready, userId, profile, lang: (i18n.language as Lang) ?? 'ar', refreshProfile, setLang, kicked, clearKicked: () => setKicked(false) }}>
       {children}
     </Ctx.Provider>
   );

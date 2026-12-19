@@ -7,6 +7,7 @@ import { useFonts, Cairo_400Regular, Cairo_600SemiBold, Cairo_700Bold } from '@e
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider, useSession } from '@/lib/session';
 import { Loading } from '@/components/ui';
+import { UpdateBanner } from '@/components/UpdateBanner';
 import { View } from 'react-native';
 import { colors } from '@/lib/theme';
 
@@ -18,7 +19,12 @@ function Gate() {
   const done = ready && fontsLoaded;
   useEffect(() => { if (done) SplashScreen.hideAsync().catch(() => {}); }, [done]);
   if (!done) return <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: 'center' }}><Loading /></View>;
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />;
+  return (
+    <View style={{ flex: 1 }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
+      <UpdateBanner />
+    </View>
+  );
 }
 
 export default function RootLayout() {

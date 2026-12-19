@@ -12,6 +12,18 @@ Application de transport de poisson et de matériel de pêche en Tunisie. Un seu
 
 Le paiement est manuel tant qu'il n'y a pas de patente : l'utilisateur envoie la référence de son virement, l'admin valide en un clic. Un abonnement validé dure 30 jours ; une demande validée devient visible aux chauffeurs abonnés.
 
+## Un seul appareil par compte chauffeur
+
+Un compte chauffeur ne marche que sur un appareil à la fois, pour qu'un groupe ne partage pas un seul abonnement. La dernière connexion gagne : l'appareil précédent est déconnecté dans la minute, avec un message. La base refuse aussi la recherche, l'acceptation et les changements de statut venant d'un autre appareil (fonctions `claim_device`, `is_current_device`, `driver_search`).
+
+Pour l'étendre aux futurs rôles (ouvrier, pêcheur), ajouter le rôle dans `public.single_device_roles()` et dans `SINGLE_DEVICE_ROLES` (`src/lib/supabaseApi.ts`). Les patrons et l'admin ne sont pas limités.
+
+## Mises à jour automatiques
+
+- **Site web :** `npm run build:web` donne un numéro de version à chaque build. À l'ouverture, l'app charge toute seule la dernière version publiée. Si elle est déjà ouverte, un bandeau « Mettre à jour » apparaît (vérification toutes les 5 minutes).
+- **Apps Android et iPhone :** elles utilisent EAS Update (Expo). Une seule fois : `npx eas-cli@latest login`, puis `npx eas-cli@latest init` et `npx eas-cli@latest update:configure`. Ensuite chaque `npm run update:mobile` envoie la nouvelle version aux apps installées : elle se télécharge en arrière-plan et s'applique au prochain lancement, ou tout de suite avec le bandeau.
+- Une mise à jour à distance ne peut changer que le code de l'app (écrans, textes, règles). Ajouter un module natif (par exemple les notifications push) demande un nouveau build publié sur le store.
+
 ## Lancer l'app
 
 ```bash

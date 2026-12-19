@@ -28,6 +28,7 @@ export default function Onboarding() {
     setBusy(true); setError(null);
     try {
       await api.saveMyProfile({ role, full_name: name.trim(), phone: phone.trim(), lang, governorate: gov });
+      await api.claimDevice();
       await refreshProfile();
       router.replace(role === 'driver' ? '/driver/vehicle' : '/patron');
     } catch (e) { setError(errMsg(e)); } finally { setBusy(false); }

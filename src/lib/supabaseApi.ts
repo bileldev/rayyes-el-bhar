@@ -1,8 +1,12 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { storage } from './storage';
+import { deviceLabel, getDeviceId } from './device';
 import type {
   Api, Profile, Vehicle, Location, TransportRequest, Payment, Subscription, Settings, AdminDriver,
 } from './types';
+
+// Doit rester identique à public.single_device_roles() dans la base.
+export const SINGLE_DEVICE_ROLES = ['driver'];
 
 function check<T>(res: { data: T; error: { message: string } | null }): T {
   if (res.error) throw new Error(res.error.message);
@@ -36,9 +40,25 @@ export function createSupabaseApi(url: string, key: string): Api {
     async signIn(email, password) {
       const res = await sb.auth.signInWithPassword({ email, password });
       if (res.error) throw new Error(res.error.message);
+      await this.claimDevice();
     },
     async signOut() {
-      await sb.auth.signOut();
+      await sb.auth.signOut({ scope: 'local' });
+    },
+    async claimDevice() {
+      const me = await uid();
+      if (!me) return;
+      const prof = check(await sb.from('profiles').select('role').eq('id', me).maybeSingle()) as { role: string } | null;
+      if (!prof) return; // pas encore de profil : on réservera l'appareil après l'inscription
+      check(await sb.rpc('claim_device', { dev: await getDeviceId(), label: deviceLabel() }));
+      // Comptes à un seul appareil : on coupe aussi les sessions ouvertes ailleurs.
+      if (SINGLE_DEVICE_ROLES.includes(prof.role)) await sb.auth.signOut({ scope: 'others' }).catch(() => {});
+    },
+    async isCurrentDevice() {
+      if (!(await uid())) return true;
+      const res = await sb.rpc('is_current_device', { dev: await getDeviceId() });
+      if (res.error) return true; // hors ligne : on ne déconnecte pas pour rien
+      return res.data !== false;
     },
 
     async getMyProfile() {
@@ -85,16 +105,13 @@ export function createSupabaseApi(url: string, key: string): Api {
       ) as Subscription | null;
     },
     async searchOpenRequests(f) {
-      let q = sb.from('transport_requests').select('*').eq('status', 'open').order('pickup_at');
-      if (f.from) q = q.ilike('from_label', `%${f.from}%`);
-      if (f.to) q = q.ilike('to_label', `%${f.to}%`);
-      if (f.coldOnly) q = q.eq('needs_cold', true);
-      if (f.date) {
-        const start = new Date(f.date + 'T00:00:00');
-        const end = new Date(start.getTime() + 86400000);
-        q = q.gte('pickup_at', start.toISOString()).lt('pickup_at', end.toISOString());
-      }
-      return check(await q) as TransportRequest[];
+      return check(await sb.rpc('driver_search', {
+        dev: await getDeviceId(),
+        p_from: f.from ?? null,
+        p_to: f.to ?? null,
+        p_day: f.date ?? null,
+        p_cold: !!f.coldOnly,
+      })) as TransportRequest[];
     },
     async listMyTrips() {
       const id = await requireUid();
@@ -103,7 +120,7 @@ export function createSupabaseApi(url: string, key: string): Api {
       ) as TransportRequest[];
     },
     async acceptRequest(id) {
-      check(await sb.rpc('accept_request', { req: id }));
+      check(await sb.rpc('accept_request', { req: id, dev: await getDeviceId() }));
     },
 
     async createRequest(r) {
@@ -118,10 +135,15 @@ export function createSupabaseApi(url: string, key: string): Api {
     },
 
     async getRequest(id) {
-      return check(await sb.from('transport_requests').select('*').eq('id', id).maybeSingle()) as TransportRequest | null;
+      const own = check(await sb.from('transport_requests').select('*').eq('id', id).maybeSingle()) as TransportRequest | null;
+      if (own) return own;
+      // Demande ouverte vue par un chauffeur abonné (vérifie l'appareil).
+      const res = await sb.rpc('driver_open_request', { dev: await getDeviceId(), req: id });
+      if (res.error) return null;
+      return ((res.data as TransportRequest[]) ?? [])[0] ?? null;
     },
     async setRequestStatus(id, status) {
-      check(await sb.rpc('set_request_status', { req: id, new_status: status }));
+      check(await sb.rpc('set_request_status', { req: id, new_status: status, dev: await getDeviceId() }));
     },
     async rateTrip(id, stars, comment) {
       check(await sb.rpc('rate_trip', { req: id, stars, comment: comment ?? null }));

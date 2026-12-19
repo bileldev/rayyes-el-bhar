@@ -10,7 +10,7 @@ import { colors } from '@/lib/theme';
 
 export default function Welcome() {
   const { t } = useTranslation();
-  const { userId } = useSession();
+  const { userId, kicked, clearKicked } = useSession();
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -21,7 +21,7 @@ export default function Welcome() {
   if (userId) return <Redirect href="/" />;
 
   const submit = async () => {
-    setError(null); setInfo(null);
+    setError(null); setInfo(null); clearKicked();
     if (!email.trim() || !password) { setError(t('common.required')); return; }
     setBusy(true);
     try {
@@ -48,6 +48,7 @@ export default function Welcome() {
       </View>
       <Card>
         <Text weight="bold" style={{ fontSize: 20 }}>{mode === 'login' ? t('auth.login') : t('auth.signup')}</Text>
+        {kicked && <Notice text={t('auth.otherDevice')} tone="warning" />}
         {info && <Notice text={info} tone="success" />}
         <Field label={t('auth.email')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" inputMode="email" />
         <Field label={t('auth.password')} value={password} onChangeText={setPassword} secureTextEntry autoComplete={mode === 'login' ? 'current-password' : 'new-password'} onSubmitEditing={submit} />

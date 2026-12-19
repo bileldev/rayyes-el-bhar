@@ -108,6 +108,10 @@ export interface Api {
   signUp(email: string, password: string): Promise<{ needsConfirmation: boolean }>;
   signIn(email: string, password: string): Promise<void>;
   signOut(): Promise<void>;
+  /** Après une connexion : cet appareil devient le seul autorisé (comptes chauffeur). */
+  claimDevice(): Promise<void>;
+  /** Faux si le compte a été ouvert sur un autre appareil depuis. */
+  isCurrentDevice(): Promise<boolean>;
   // profile
   getMyProfile(): Promise<Profile | null>;
   saveMyProfile(p: Pick<Profile, 'role' | 'full_name' | 'phone' | 'lang' | 'governorate'>): Promise<Profile>;
