@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, Card, Screen, Text } from '@/components/ui';
 import { LangSwitch } from '@/components/LangSwitch';
 import { api } from '@/lib/api';
+import { unregisterPush } from '@/lib/push';
 import { useSession } from '@/lib/session';
 import { colors } from '@/lib/theme';
 
@@ -29,7 +30,7 @@ export default function ProfileScreen() {
       </Card>
       {profile?.role === 'driver' && <Button variant="ghost" title={t('vehicle.title')} onPress={() => router.push('/driver/vehicle')} />}
       {profile?.role === 'admin' && <Button variant="ghost" title={t('admin.title')} onPress={() => router.push('/admin')} />}
-      <Button variant="danger" title={t('auth.logout')} onPress={async () => { await api.signOut(); router.replace('/welcome'); }} />
+      <Button variant="danger" title={t('auth.logout')} onPress={async () => { await unregisterPush(); await api.signOut(); router.replace('/welcome'); }} />
     </Screen>
   );
 }

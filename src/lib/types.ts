@@ -49,6 +49,20 @@ export interface TransportRequest {
   status: RequestStatus;
   driver_id: string | null;
   created_at: string;
+  /** Statut proposé par le chauffeur, en attente de la confirmation du patron. */
+  pending_status?: 'en_route' | 'delivered' | null;
+  pending_at?: string | null;
+}
+
+export interface AppNotification {
+  id: string;
+  user_id: string;
+  kind: string;
+  request_id: string | null;
+  title: string;
+  body: string;
+  read_at: string | null;
+  created_at: string;
 }
 
 export interface Payment {
@@ -132,11 +146,21 @@ export interface Api {
   // shared
   getRequest(id: string): Promise<TransportRequest | null>;
   setRequestStatus(id: string, status: RequestStatus): Promise<void>;
+  /** Patron : confirme (ok) ou refuse le statut proposé par le chauffeur. */
+  confirmStatus(id: string, ok: boolean): Promise<void>;
   rateTrip(id: string, stars: number, comment?: string): Promise<void>;
   hasRated(id: string): Promise<boolean>;
   // payments
   createPayment(p: { kind: Payment['kind']; request_id?: string | null; method: PaymentMethod; reference: string }): Promise<void>;
   listMyPayments(): Promise<Payment[]>;
+  // notifications
+  listNotifications(): Promise<AppNotification[]>;
+  unreadCount(): Promise<number>;
+  markNotificationsRead(ids?: string[]): Promise<void>;
+  /** Appelle cb dès qu'une notification arrive pour l'utilisateur connecté. Renvoie la fonction d'arrêt. */
+  watchNotifications(cb: (n: AppNotification) => void): () => void;
+  registerPushToken(token: string, platform: string): Promise<void>;
+  unregisterPushToken(token: string): Promise<void>;
   // admin
   adminPendingPayments(): Promise<(Payment & { user: Profile | null })[]>;
   adminReviewPayment(id: string, approve: boolean): Promise<void>;
