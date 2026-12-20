@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Image, View } from 'react-native';
+import { Image, Platform, View } from 'react-native';
 import { Redirect, router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, ErrorText, Field, Notice, Screen, Text, errMsg } from '@/components/ui';
@@ -46,6 +46,9 @@ export default function Welcome() {
         <Text style={{ textAlign: 'center', color: colors.muted, fontSize: 16 }}>{t('app.tagline')}</Text>
         <LangSwitch />
       </View>
+      {Platform.OS === 'web' && (
+        <Button variant="secondary" title={t('app.downloadAndroid')} onPress={() => { window.location.href = '/download/'; }} />
+      )}
       <Card>
         <Text weight="bold" style={{ fontSize: 20 }}>{mode === 'login' ? t('auth.login') : t('auth.signup')}</Text>
         {kicked && <Notice text={t('auth.otherDevice')} tone="warning" />}

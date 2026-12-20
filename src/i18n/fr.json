@@ -1,7 +1,8 @@
 {
   "app": {
     "name": "Rayyes el Bhar",
-    "tagline": "Le transport du poisson et du matériel de pêche, de port en port."
+    "tagline": "Le transport du poisson et du matériel de pêche, de port en port.",
+    "downloadAndroid": "📱 Télécharger l'app Android"
   },
   "common": {
     "save": "Enregistrer",
