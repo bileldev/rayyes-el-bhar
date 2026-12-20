@@ -8,6 +8,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider, useSession } from '@/lib/session';
 import { Loading } from '@/components/ui';
 import { UpdateBanner } from '@/components/UpdateBanner';
+import { NotificationToast } from '@/components/NotificationToast';
+import { NotificationsProvider } from '@/lib/notifications';
 import { View } from 'react-native';
 import { colors } from '@/lib/theme';
 
@@ -28,6 +30,7 @@ function Gate() {
     <View style={{ flex: 1 }}>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
       <UpdateBanner />
+      <NotificationToast />
     </View>
   );
 }
@@ -36,8 +39,10 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <SessionProvider>
-        <StatusBar style="light" />
-        <Gate />
+        <NotificationsProvider>
+          <StatusBar style="light" />
+          <Gate />
+        </NotificationsProvider>
       </SessionProvider>
     </SafeAreaProvider>
   );

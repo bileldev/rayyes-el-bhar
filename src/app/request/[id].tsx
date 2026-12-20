@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, ErrorText, Loading, Notice, Route, Screen, StatusBadge, Text, callPhone, errMsg } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
+import { useNotifications } from '@/lib/notifications';
 import { useLoad } from '@/lib/useAsync';
 import { formatDateTime } from '@/lib/format';
 import { colors } from '@/lib/theme';
@@ -36,6 +37,17 @@ export default function RequestDetail() {
     const rated = r.status === 'delivered' ? await api.hasRated(r.id) : false;
     return { r, other, rated, payPending: pays.some((p) => p.request_id === r.id && p.status === 'pending') };
   }, [id, profile?.id]);
+
+  // Recharge quand une notification arrive (par exemple : le patron vient de confirmer).
+  const { tick, refresh: refreshUnread } = useNotifications();
+  useEffect(() => { if (tick) reload(); }, [tick]);
+  // Ouvrir la course marque ses notifications comme lues.
+  useEffect(() => {
+    api.listNotifications()
+      .then((ns) => ns.filter((n) => n.request_id === id && !n.read_at).map((n) => n.id))
+      .then((ids) => (ids.length ? api.markNotificationsRead(ids).then(refreshUnread) : undefined))
+      .catch(() => {});
+  }, [id, tick]);
 
   const act = async (fn: () => Promise<void>) => {
     setBusy(true); setError(null);
@@ -84,8 +96,22 @@ export default function RequestDetail() {
       {!isPatron && !isDriver && r.status === 'open' && profile?.role === 'driver' && (
         <Button title={t('driver.accept')} onPress={() => act(() => api.acceptRequest(r.id))} loading={busy} />
       )}
-      {isDriver && r.status === 'accepted' && <Button title={t('request.markEnRoute')} onPress={() => setStatus('en_route')} loading={busy} />}
-      {isDriver && ['accepted', 'en_route'].includes(r.status) && (
+      {isPatron && r.pending_status && (
+        <Card style={{ borderWidth: 2, borderColor: colors.sun }}>
+          <Text weight="bold" style={{ fontSize: 16 }}>
+            {t(r.pending_status === 'en_route' ? 'request.confirmEnRouteQ' : 'request.confirmDeliveredQ', { name: other?.full_name ?? t('request.driver') })}
+          </Text>
+          {r.pending_at && <Text style={{ color: colors.muted, fontSize: 13 }}>{formatDateTime(r.pending_at)}</Text>}
+          <Button title={t('request.confirmYes')} onPress={() => act(() => api.confirmStatus(r.id, true))} loading={busy} />
+          <Button variant="ghost" title={t('request.confirmNo')} onPress={() => act(() => api.confirmStatus(r.id, false))} disabled={busy} />
+        </Card>
+      )}
+
+      {isDriver && r.pending_status && (
+        <Notice text={t('request.waitingPatron', { status: t(`status.${r.pending_status}`) })} tone="info" />
+      )}
+      {isDriver && !r.pending_status && r.status === 'accepted' && <Button title={t('request.markEnRoute')} onPress={() => setStatus('en_route')} loading={busy} />}
+      {isDriver && r.pending_status !== 'delivered' && ['accepted', 'en_route'].includes(r.status) && (
         <Button variant="secondary" title={t('request.markDelivered')} onPress={() => setStatus('delivered')} loading={busy} />
       )}
 

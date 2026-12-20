@@ -17,7 +17,8 @@
     "no": "Non",
     "refresh": "Actualiser",
     "required": "Champ obligatoire",
-    "demoBanner": "Mode démo : les données restent sur cet appareil."
+    "demoBanner": "Mode démo : les données restent sur cet appareil.",
+    "close": "Fermer"
   },
   "auth": {
     "login": "Se connecter",
@@ -137,7 +138,13 @@
     "rate": "Noter",
     "rated": "Merci pour ta note.",
     "notFound": "Course introuvable ou non visible.",
-    "paymentPending": "Paiement envoyé, en attente de validation par l'admin."
+    "paymentPending": "Paiement envoyé, en attente de validation par l'admin.",
+    "awaiting": "À confirmer : {{status}}",
+    "confirmEnRouteQ": "{{name}} dit être en route. Tu confirmes ?",
+    "confirmDeliveredQ": "{{name}} dit avoir livré la marchandise. Tu confirmes ?",
+    "confirmYes": "Oui, je confirme",
+    "confirmNo": "Non, ce n'est pas vrai",
+    "waitingPatron": "« {{status}} » envoyé au patron. En attente de sa confirmation."
   },
   "pay": {
     "title": "Paiement",
@@ -189,10 +196,19 @@
     "Invalid login credentials": "E-mail ou mot de passe incorrect.",
     "User already registered": "Ce compte existe déjà.",
     "Email not confirmed": "Confirme d'abord ton e-mail.",
-    "other_device": "Ce compte est utilisé sur un autre appareil. Reconnecte-toi."
+    "other_device": "Ce compte est utilisé sur un autre appareil. Reconnecte-toi.",
+    "nothing_to_confirm": "Rien à confirmer : la course a déjà été mise à jour.",
+    "forbidden": "Action non autorisée."
   },
   "update": {
     "ready": "Une nouvelle version de l'app est prête.",
     "apply": "Mettre à jour"
+  },
+  "notif": {
+    "title": "Notifications",
+    "empty": "Aucune notification pour l'instant.",
+    "markAll": "Tout marquer comme lu",
+    "open": "Ouvre la course",
+    "bellUnread": "Notifications, {{n}} non lues"
   }
 }

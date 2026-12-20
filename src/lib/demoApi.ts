@@ -3,7 +3,7 @@
 import { storage } from './storage';
 import { demoLocations } from './demoLocations';
 import type {
-  Api, Profile, Vehicle, TransportRequest, Payment, Subscription, Settings,
+  Api, AppNotification, Profile, Vehicle, TransportRequest, Payment, Subscription, Settings,
 } from './types';
 
 interface Account { id: string; email: string; password: string }
@@ -17,6 +17,7 @@ interface State {
   payments: Payment[];
   subscriptions: Subscription[];
   ratings: Rating[];
+  notifications?: AppNotification[];
 }
 
 const KEY = 'rayyes-demo-v1';
@@ -59,6 +60,13 @@ function seed(): State {
     subscriptions: [],
     ratings: [],
   };
+}
+
+function pushNotif(s: State, userId: string | null, kind: string, requestId: string | null, title: string, body: string) {
+  if (!userId) return;
+  (s.notifications ??= []).push({
+    id: uuid(), user_id: userId, kind, request_id: requestId, title, body, read_at: null, created_at: new Date().toISOString(),
+  });
 }
 
 export function createDemoApi(): Api {
@@ -167,7 +175,9 @@ export function createDemoApi(): Api {
       if (!activeSub(s, id)) throw new Error('subscription_required');
       const r = s.requests.find((x) => x.id === rid);
       if (!r || r.status !== 'open') throw new Error('already_taken');
-      r.status = 'accepted'; r.driver_id = id; await save();
+      r.status = 'accepted'; r.driver_id = id;
+      pushNotif(s, r.patron_id, 'accepted', r.id, 'Course acceptée', `${profileOf(s, id)?.full_name ?? ''} · ${r.from_label} → ${r.to_label}`);
+      await save();
     },
 
     async createRequest(n) {
@@ -197,8 +207,50 @@ export function createDemoApi(): Api {
         (r.patron_id === id && st === 'cancelled' && ['pending_payment', 'open'].includes(r.status)) ||
         isAdmin(s, id);
       if (!ok) throw new Error('forbidden');
-      r.status = st; await save();
+      if (r.driver_id === id && (st === 'en_route' || st === 'delivered') && !isAdmin(s, id)) {
+        // Le chauffeur propose, le patron confirme.
+        if (r.pending_status === st) return;
+        r.pending_status = st; r.pending_at = new Date().toISOString();
+        const name = profileOf(s, id)?.full_name ?? '';
+        pushNotif(s, r.patron_id, `confirm_${st}`, r.id,
+          st === 'en_route' ? 'À confirmer : chauffeur en route' : 'À confirmer : marchandise livrée',
+          `${name} · ${r.from_label} → ${r.to_label}`);
+      } else {
+        r.status = st; r.pending_status = null; r.pending_at = null;
+      }
+      await save();
     },
+    async confirmStatus(rid, okay) {
+      const s = await load(); const id = await requireMe();
+      const r = s.requests.find((x) => x.id === rid);
+      if (!r) throw new Error('not_found');
+      if (r.patron_id !== id && !isAdmin(s, id)) throw new Error('forbidden');
+      if (!r.pending_status) throw new Error('nothing_to_confirm');
+      const st = r.pending_status;
+      if (okay) r.status = st;
+      r.pending_status = null; r.pending_at = null;
+      pushNotif(s, r.driver_id, okay ? 'status_confirmed' : 'status_refused', r.id,
+        okay ? 'Statut confirmé' : 'Statut refusé', `${r.from_label} → ${r.to_label}`);
+      await save();
+    },
+    async listNotifications() {
+      const s = await load(); const id = await requireMe();
+      return (s.notifications ?? []).filter((n) => n.user_id === id).sort((a, b) => b.created_at.localeCompare(a.created_at));
+    },
+    async unreadCount() {
+      const s = await load();
+      return (s.notifications ?? []).filter((n) => n.user_id === s.session && !n.read_at).length;
+    },
+    async markNotificationsRead(ids) {
+      const s = await load();
+      for (const n of s.notifications ?? []) {
+        if (n.user_id === s.session && !n.read_at && (!ids || !ids.length || ids.includes(n.id))) n.read_at = new Date().toISOString();
+      }
+      await save();
+    },
+    watchNotifications() { return () => {}; },
+    async registerPushToken() {},
+    async unregisterPushToken() {},
     async rateTrip(rid, stars) {
       const s = await load(); const id = await requireMe();
       const r = s.requests.find((x) => x.id === rid);

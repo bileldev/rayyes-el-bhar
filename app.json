@@ -41,10 +41,20 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 200
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0C466A",
+          "defaultChannel": "default"
+        }
       ]
     ],
     "extra": {
-      "supportsRTL": true
+      "supportsRTL": true,
+      "eas": {
+        "projectId": "89440613-65b5-4a71-8df2-d9943f4ddd4e"
+      }
     },
     "runtimeVersion": {
       "policy": "appVersion"

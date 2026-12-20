@@ -2,7 +2,7 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { storage } from './storage';
 import { deviceLabel, getDeviceId } from './device';
 import type {
-  Api, Profile, Vehicle, Location, TransportRequest, Payment, Subscription, Settings, AdminDriver,
+  Api, AppNotification, Profile, Vehicle, Location, TransportRequest, Payment, Subscription, Settings, AdminDriver,
 } from './types';
 
 // Doit rester identique à public.single_device_roles() dans la base.
@@ -150,6 +150,9 @@ export function createSupabaseApi(url: string, key: string): Api {
     async setRequestStatus(id, status) {
       check(await sb.rpc('set_request_status', { req: id, new_status: status, dev: await getDeviceId() }));
     },
+    async confirmStatus(id, ok) {
+      check(await sb.rpc('confirm_request_status', { req: id, ok }));
+    },
     async rateTrip(id, stars, comment) {
       check(await sb.rpc('rate_trip', { req: id, stars, comment: comment ?? null }));
     },
@@ -170,6 +173,43 @@ export function createSupabaseApi(url: string, key: string): Api {
       return check(
         await sb.from('payments').select('*').eq('user_id', id).order('created_at', { ascending: false }),
       ) as Payment[];
+    },
+
+    async listNotifications() {
+      const me = await requireUid();
+      return check(
+        await sb.from('notifications').select('*').eq('user_id', me).order('created_at', { ascending: false }).limit(100),
+      ) as AppNotification[];
+    },
+    async unreadCount() {
+      const me = await uid();
+      if (!me) return 0;
+      const r = await sb.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', me).is('read_at', null);
+      if (r.error) throw new Error(r.error.message);
+      return r.count ?? 0;
+    },
+    async markNotificationsRead(ids) {
+      check(await sb.rpc('mark_notifications_read', { ids: ids && ids.length ? ids : null }));
+    },
+    watchNotifications(cb) {
+      let channel: ReturnType<SupabaseClient['channel']> | null = null;
+      let stopped = false;
+      (async () => {
+        const me = await uid();
+        if (!me || stopped) return;
+        channel = sb
+          .channel(`notifications:${me}`)
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${me}` },
+            (payload) => cb(payload.new as AppNotification))
+          .subscribe();
+      })();
+      return () => { stopped = true; if (channel) sb.removeChannel(channel); };
+    },
+    async registerPushToken(token, platform) {
+      check(await sb.rpc('register_push_token', { tok: token, plat: platform, dev: await getDeviceId() }));
+    },
+    async unregisterPushToken(token) {
+      check(await sb.rpc('unregister_push_token', { tok: token }));
     },
 
     async adminPendingPayments() {
