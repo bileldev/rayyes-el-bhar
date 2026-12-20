@@ -1,0 +1,18 @@
+# Chaque merge sur main publie une mise à jour à distance (EAS Update) pour les apps installées.
+# Les téléphones la téléchargent à l'ouverture et proposent « Mettre à jour ».
+#
+# Attention : si un changement ajoute du code natif (nouveau module Expo, permission, plugin),
+# augmenter "version" dans app.json et construire une nouvelle APK : les anciennes APK
+# (autre version) ne recevront pas ce code qu'elles ne savent pas exécuter.
+name: Mise à jour des apps installées
+
+on:
+  push:
+    branches: ['main']
+
+jobs:
+  update_production:
+    name: Publier la mise à jour (canal production)
+    type: update
+    params:
+      channel: production
