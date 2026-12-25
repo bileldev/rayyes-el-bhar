@@ -41,7 +41,7 @@ export async function registerForPush(): Promise<'ok' | 'denied' | 'unavailable'
   try {
     if (Platform.OS === 'android') {
       await N.setNotificationChannelAsync('default', {
-        name: 'Rayyes el Bhar',
+        name: 'Rayyes Ettrik',
         importance: N.AndroidImportance.MAX,
         vibrationPattern: [0, 250, 250, 250],
         lightColor: '#3FC1C9',

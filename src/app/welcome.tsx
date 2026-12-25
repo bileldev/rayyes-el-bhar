@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Image, Platform, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Redirect, router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, ErrorText, Field, Notice, Screen, Text, errMsg } from '@/components/ui';
+import { SectionCard } from '@/components/SectionCard';
 import { LangSwitch } from '@/components/LangSwitch';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
@@ -42,10 +43,12 @@ export default function Welcome() {
   return (
     <Screen>
       <View style={{ alignItems: 'center', gap: 10, paddingTop: 8 }}>
-        <Image source={require('../../assets/brand/logo.png')} style={{ width: 168, height: 168, borderRadius: 32 }} accessibilityLabel={t('app.name')} />
+        <Text weight="bold" style={{ fontSize: 32, lineHeight: 52, textAlign: 'center', color: colors.navy }}>{t('app.name')}</Text>
         <Text style={{ textAlign: 'center', color: colors.muted, fontSize: 16 }}>{t('app.tagline')}</Text>
         <LangSwitch />
       </View>
+      <SectionCard section="general" desc={t('section.generalClient')} />
+      <SectionCard section="fishing" desc={t('section.fishingClient')} />
       {Platform.OS === 'web' && (
         <Button variant="secondary" title={t('app.downloadAndroid')} onPress={() => { window.location.href = '/download/'; }} />
       )}

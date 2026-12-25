@@ -6,6 +6,8 @@ import { Button, Card, Chip, ErrorText, Field, Notice, Row, Screen, Text, errMsg
 import { PlaceInput } from '@/components/PlaceInput';
 import { api } from '@/lib/api';
 import { todayISO } from '@/lib/format';
+import { isFreePeriod } from '@/lib/access';
+import { useLoad } from '@/lib/useAsync';
 import { colors } from '@/lib/theme';
 import type { CargoType } from '@/lib/types';
 
@@ -24,6 +26,7 @@ export default function NewRequest() {
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { data: settings } = useLoad(() => api.getSettings());
   const [tried, setTried] = useState(false);
 
   const submit = async () => {
@@ -43,7 +46,8 @@ export default function NewRequest() {
         proposed_price: price ? Number(price.replace(',', '.')) || null : null,
         notes: notes.trim() || null,
       });
-      router.replace({ pathname: '/pay', params: { kind: 'request', request: r.id } });
+      if (r.status === 'pending_payment') router.replace({ pathname: '/pay', params: { kind: 'request', request: r.id } });
+      else router.replace('/patron');
     } catch (e) { setError(errMsg(e)); } finally { setBusy(false); }
   };
 
@@ -70,7 +74,9 @@ export default function NewRequest() {
         <Field label={t('form.price')} value={price} onChangeText={setPrice} keyboardType="decimal-pad" inputMode="decimal" />
         <Field label={t('form.notes')} value={notes} onChangeText={setNotes} multiline style={{ minHeight: 80, paddingTop: 12 }} />
       </Card>
-      <Notice text={t('form.feeNote', { n: 10 })} />
+      {settings && (isFreePeriod(settings)
+        ? <Notice tone="success" text={t('form.freeNote')} />
+        : <Notice text={t('form.feeNote', { n: settings.price_request })} />)}
       <ErrorText error={error} />
       <Button title={t('form.submit')} onPress={submit} loading={busy} />
     </Screen>

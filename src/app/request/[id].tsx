@@ -34,8 +34,9 @@ export default function RequestDetail() {
     const otherId = profile?.id === r.patron_id ? r.driver_id : r.patron_id;
     const other = otherId && r.driver_id ? await api.getProfile(otherId) : null;
     const pays = profile?.id === r.patron_id ? await api.listMyPayments() : [];
+    const settings = await api.getSettings();
     const rated = r.status === 'delivered' ? await api.hasRated(r.id) : false;
-    return { r, other, rated, payPending: pays.some((p) => p.request_id === r.id && p.status === 'pending') };
+    return { r, other, rated, price: settings.price_request, payPending: pays.some((p) => p.request_id === r.id && p.status === 'pending') };
   }, [id, profile?.id]);
 
   // Recharge quand une notification arrive (par exemple : le patron vient de confirmer).
@@ -56,7 +57,7 @@ export default function RequestDetail() {
 
   if (loading && !data) return <Screen title={t('request.title')} back><Loading /></Screen>;
   if (!data) return <Screen title={t('request.title')} back><Notice text={t('request.notFound')} tone="warning" /></Screen>;
-  const { r, other, rated, payPending } = data;
+  const { r, other, rated, price, payPending } = data;
   const isPatron = profile?.id === r.patron_id;
   const isDriver = profile?.id === r.driver_id;
   const setStatus = (s: RequestStatus) => act(() => api.setRequestStatus(r.id, s));
@@ -88,7 +89,7 @@ export default function RequestDetail() {
 
       {isPatron && r.status === 'pending_payment' && (payPending
         ? <Notice text={t('request.paymentPending')} />
-        : <Button title={t('patron.payToPublish', { n: 10 })} onPress={() => router.push({ pathname: '/pay', params: { kind: 'request', request: r.id } })} />)}
+        : <Button title={t('patron.payToPublish', { n: price })} onPress={() => router.push({ pathname: '/pay', params: { kind: 'request', request: r.id } })} />)}
       {isPatron && ['pending_payment', 'open'].includes(r.status) && (
         <Button variant="ghost" title={t('request.cancel')} onPress={() => setStatus('cancelled')} loading={busy} />
       )}

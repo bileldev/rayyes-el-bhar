@@ -3,6 +3,7 @@ import { storage } from './storage';
 import { deviceLabel, getDeviceId } from './device';
 import type {
   Api, AppNotification, Profile, Vehicle, Location, TransportRequest, Payment, Subscription, Settings, AdminDriver,
+  Availability, AvailabilityResult,
 } from './types';
 
 // Doit rester identique à public.single_device_roles() dans la base.
@@ -86,8 +87,11 @@ export function createSupabaseApi(url: string, key: string): Api {
       const rows = check(await sb.from('settings').select('*')) as { key: string; value: string }[];
       const m = Object.fromEntries(rows.map((r) => [r.key, r.value]));
       return {
-        price_subscription: Number(m.price_subscription ?? 10),
-        price_request: Number(m.price_request ?? 10),
+        price_subscription: Number(m.price_subscription ?? 18),
+        price_request: Number(m.price_request ?? 2),
+        price_availability: Number(m.price_availability ?? 2),
+        free_until: m.free_until ?? '',
+        trial_days: Number(m.trial_days ?? 0),
         d17_number: m.d17_number ?? '',
         flouci_number: m.flouci_number ?? '',
       } as Settings;
@@ -103,6 +107,44 @@ export function createSupabaseApi(url: string, key: string): Api {
         await sb.from('vehicles').upsert({ driver_id: id, ...v }, { onConflict: 'driver_id' }).select().single(),
       ) as Vehicle;
     },
+    async uploadVehiclePhoto(uri, mime) {
+      const id = await requireUid();
+      const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+      const path = `${id}/${Date.now()}.${ext}`;
+      const body = await (await fetch(uri)).arrayBuffer();
+      check(await sb.storage.from('vehicle-photos').upload(path, body, { contentType: mime }));
+      return sb.storage.from('vehicle-photos').getPublicUrl(path).data.publicUrl;
+    },
+
+    async listMyAvailabilities() {
+      const id = await requireUid();
+      return check(
+        await sb.from('availabilities').select('*').eq('driver_id', id).neq('status', 'cancelled').order('day', { ascending: false }).limit(100),
+      ) as Availability[];
+    },
+    async saveAvailability(a, id) {
+      return check(await sb.rpc('save_availability', {
+        dev: await getDeviceId(), avail: id ?? null, p_category: a.category,
+        p_from_city: a.from_city, p_from_area: a.from_area, p_to_city: a.to_city, p_to_area: a.to_area,
+        p_day: a.day, p_leave_at: a.leave_at, p_notes: a.notes,
+      })) as Availability;
+    },
+    async cancelAvailability(id) {
+      check(await sb.rpc('cancel_availability', { dev: await getDeviceId(), avail: id }));
+    },
+    async searchAvailabilities(f) {
+      return check(await sb.rpc('search_availabilities', {
+        p_category: f.category, p_from_city: f.from_city, p_from_area: f.from_area,
+        p_to_city: f.to_city, p_to_area: f.to_area, p_day: f.day, p_time: f.time,
+      })) as AvailabilityResult[];
+    },
+    async contactTransporter(id) {
+      check(await sb.rpc('contact_transporter', { avail: id }));
+    },
+    async reviewTransporter(driverId, stars) {
+      check(await sb.rpc('review_transporter', { driver: driverId, p_stars: stars }));
+    },
+
     async getMySubscription() {
       const id = await requireUid();
       return check(
@@ -165,7 +207,7 @@ export function createSupabaseApi(url: string, key: string): Api {
     async createPayment(p) {
       const id = await requireUid();
       const s = await this.getSettings();
-      const amount = p.kind === 'subscription' ? s.price_subscription : s.price_request;
+      const amount = p.kind === 'subscription' ? s.price_subscription : p.kind === 'availability' ? s.price_availability : s.price_request;
       check(await sb.from('payments').insert({ user_id: id, amount, ...p }));
     },
     async listMyPayments() {

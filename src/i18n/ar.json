@@ -1,7 +1,7 @@
 {
   "app": {
-    "name": "رَيِّس البحار",
-    "tagline": "نقل الحوت ومعدّات الصيد من ميناء لميناء.",
+    "name": "رَيِّس الطريق",
+    "tagline": "القى شكون ينقّللك في أي بلاصة في تونس.",
     "downloadAndroid": "📱 حمّل التطبيق لأندرويد"
   },
   "common": {
@@ -29,21 +29,22 @@
     "haveAccount": "عندك حساب؟ ادخل",
     "checkEmail": "تعمل الحساب. حلّ رسالة التأكيد في البريد وبعد ادخل.",
     "logout": "خروج",
-    "demoHint": "تجربة: admin@demo.tn ولا patron@demo.tn، كلمة السر demo1234",
+    "demoHint": "تجربة: admin@demo.tn، patron@demo.tn ولا chauffeur@demo.tn، كلمة السر demo1234",
     "otherDevice": "الحساب متاعك تحلّ في جهاز آخر، داهو تسكّر هوني. حساب السوّاق يخدم في جهاز واحد برك في نفس الوقت."
   },
   "onboarding": {
     "title": "الملف متاعك",
     "whoAreYou": "إنتي…",
-    "patron": "رَيِّس / صاحب بضاعة",
-    "patronDesc": "نحط طلبات نقل",
-    "driver": "سوّاق",
+    "patron": "حريف",
+    "patronDesc": "نلوّج على ناقل",
+    "driver": "ناقل",
     "driverDesc": "ننقل البضاعة",
     "fullName": "الاسم واللقب",
     "phone": "رقم الهاتف",
     "phoneHint": "+216 …",
     "governorate": "الولاية",
-    "continue": "كمّل"
+    "continue": "كمّل",
+    "whatsappOptional": "واتساب (اختياري)"
   },
   "nav": {
     "home": "الرئيسية",
@@ -59,10 +60,14 @@
     "other": "حاجة أخرى"
   },
   "vehicleType": {
-    "frigo": "شاحنة مبرّدة",
+    "frigo": "مبرّد",
     "isotherme": "شاحنة معزولة",
     "pickup": "بيكاب",
-    "plateau": "بلاطو"
+    "plateau": "بلاطو",
+    "tourisme": "سيارة سياحية",
+    "camionnette": "كميونة",
+    "poids_lourd": "وزن ثقيل",
+    "semi": "نصف مقطورة"
   },
   "status": {
     "pending_payment": "تستنّى في الخلاص",
@@ -92,7 +97,8 @@
     "notes": "ملاحظات",
     "submit": "اعمل الطلب",
     "feeNote": "الطلب يظهر للسوّاقة بعد خلاص {{n}} د.ت.",
-    "invalidDate": "النهار ولا الوقت غالط"
+    "invalidDate": "النهار ولا الوقت غالط",
+    "freeNote": "النشر بلاش توّا."
   },
   "driver": {
     "title": "رحلات متوفّرة",
@@ -108,18 +114,21 @@
     "subPending": "خلاص الاشتراك تبعث، يستنّى في الموافقة.",
     "subUntil": "مشترك حتى {{date}}",
     "subscribe": "خلّص الاشتراك",
-    "accept": "اقبل الرحلة"
+    "accept": "اقبل الرحلة",
+    "freeUntil": "بلاش حتى {{date}}"
   },
   "vehicle": {
     "title": "الكرهبة متاعي",
     "type": "نوع الكرهبة",
-    "capacity": "الحمولة (كغ)",
+    "capacity": "الحمولة (كغ، اختياري)",
     "plate": "رقم التسجيل",
-    "docs": "البرمي والكارت قريز",
-    "docsHint": "رقم البرمي، رقم الكارت قريز",
     "validated": "موافق عليها",
     "notValidated": "تستنّى في الموافقة",
-    "resubmitNote": "كل تبديل يرجع للموافقة."
+    "resubmitNote": "كل تبديل يرجع للموافقة.",
+    "taxId": "المعرّف الجبائي",
+    "photo": "تصويرة الكميون",
+    "addPhoto": "زيد تصويرة",
+    "changePhoto": "بدّل التصويرة"
   },
   "request": {
     "title": "تفاصيل الرحلة",
@@ -130,8 +139,8 @@
     "notes": "ملاحظات",
     "contact": "الاتصال",
     "call": "اطلب",
-    "patron": "الرَّيِّس",
-    "driver": "السوّاق",
+    "patron": "الحريف",
+    "driver": "الناقل",
     "markEnRoute": "راني في الطريق",
     "markDelivered": "توصّلت",
     "cancel": "ألغي الطلب",
@@ -144,7 +153,7 @@
     "confirmDeliveredQ": "{{name}} يقول إنه وصّل البضاعة. تأكّد؟",
     "confirmYes": "إيه، نأكّد",
     "confirmNo": "لا، موش صحيح",
-    "waitingPatron": "«{{status}}» تبعث للباترون. نستنّاو في التأكيد متاعو."
+    "waitingPatron": "«{{status}}» تبعث للحريف. نستنّاو في التأكيد متاعو."
   },
   "pay": {
     "title": "الخلاص",
@@ -164,21 +173,22 @@
     "history": "خلاصاتي",
     "pending": "يستنّى",
     "approved": "مقبول",
-    "rejected": "مرفوض"
+    "rejected": "مرفوض",
+    "availabilityFee": "معلوم نشر توفّر"
   },
   "admin": {
     "title": "الإدارة",
     "payments": "خلاصات للموافقة",
-    "drivers": "السوّاقة",
+    "drivers": "الناقلين",
     "stats": "أرقام",
     "approve": "وافق",
     "reject": "ارفض",
     "noPayments": "ما فما حتى خلاص يستنّى.",
-    "noDrivers": "ما فما حتى سوّاق مسجّل.",
+    "noDrivers": "ما فما حتى ناقل مسجّل.",
     "validate": "وافق على الكرهبة",
     "unvalidate": "نحّي الموافقة",
-    "statDrivers": "سوّاقة",
-    "statPatrons": "ريّاس",
+    "statDrivers": "ناقلين",
+    "statPatrons": "حرفاء",
     "statOpen": "طلبات مفتوحة",
     "statDelivered": "رحلات توصّلت",
     "statRevenue": "المداخيل"
@@ -198,7 +208,11 @@
     "Email not confirmed": "أكّد البريد متاعك قبل.",
     "other_device": "الحساب هذا مستعمل في جهاز آخر. ادخل من جديد.",
     "nothing_to_confirm": "ما فما شي للتأكيد: الرحلة تبدّلت قبل.",
-    "forbidden": "موش مسموح."
+    "forbidden": "موش مسموح.",
+    "vehicle_required": "زيد الكرهبة متاعك قبل.",
+    "past_date": "النهار هذا فات.",
+    "contact_first": "اتصل بالناقل قبل.",
+    "not_found": "موش موجود."
   },
   "update": {
     "ready": "نسخة جديدة من التطبيق جاهزة.",
@@ -210,5 +224,43 @@
     "markAll": "علّم الكل مقروء",
     "open": "يحلّ الرحلة",
     "bellUnread": "الإشعارات، {{n}} موش مقروءين"
+  },
+  "section": {
+    "general": "نقل عام",
+    "generalClient": "القى كميون ولا كميونة واطلب الناقل.",
+    "generalDriver": "انشر رحلاتك ووقتاش إنتي متوفّر.",
+    "fishing": "رَيِّس البحار",
+    "fishingClient": "نقل الحوت ومعدّات الصيد.",
+    "fishingDriver": "رحلات الحوت ومعدّات الصيد."
+  },
+  "home": {
+    "free": "كل شي بلاش حتى {{date}}."
+  },
+  "general": {
+    "category": "الصنف",
+    "all": "الكل",
+    "city": "المدينة",
+    "area": "الحي",
+    "choose": "اختار",
+    "anywhere": "أي بلاصة",
+    "today": "اليوم",
+    "tomorrow": "غدوة",
+    "timeOptional": "الوقت (اختياري)",
+    "results": "النتائج: {{n}}",
+    "noResults": "ما فما حتى ناقل للبحث هذا. جرّب نهار آخر ولا «أي بلاصة».",
+    "leaveReview": "اعطي رايك",
+    "yourReview": "رايك",
+    "publish": "انشر توفّر",
+    "mine": "التوفّرات متاعي",
+    "noneYet": "ما نشرت حتى توفّر للتوّ.",
+    "payToPublish": "خلّص باش تنشر",
+    "update": "حدّث",
+    "remove": "نحّي",
+    "state": {
+      "published": "منشور",
+      "pending_payment": "يستنّى في الخلاص",
+      "paying": "الخلاص يستنّى في الموافقة",
+      "past": "فات وقتو"
+    }
   }
 }
