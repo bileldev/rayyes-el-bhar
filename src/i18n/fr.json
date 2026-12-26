@@ -191,7 +191,14 @@
     "statPatrons": "Clients",
     "statOpen": "Demandes ouvertes",
     "statDelivered": "Courses livrées",
-    "statRevenue": "Encaissé"
+    "statRevenue": "Encaissé",
+    "update": "Mise à jour",
+    "updateTitle": "Nouvelle version disponible",
+    "updateHelp": "Envoie une notification à toutes les personnes qui ont l'app sur leur téléphone. Fais-le après la publication d'une mise à jour importante.",
+    "updateNotify": "Prévenir tout le monde",
+    "updateConfirm": "Envoyer la notification maintenant ?",
+    "updateSend": "Oui, envoyer",
+    "updateSent": "Notification envoyée. Personnes prévenues : {{n}}"
   },
   "profile": {
     "title": "Profil",
@@ -212,7 +219,8 @@
     "vehicle_required": "Ajoute d'abord ton véhicule.",
     "past_date": "Cette date est déjà passée.",
     "contact_first": "Contacte d'abord le transporteur.",
-    "not_found": "Introuvable."
+    "not_found": "Introuvable.",
+    "update_too_soon": "Une notification a déjà été envoyée il y a moins de 10 minutes."
   },
   "update": {
     "ready": "Une nouvelle version de l'app est prête.",

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Image, View } from 'react-native';
 import { Redirect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Button, Card, Chip, ErrorText, Loading, Row, Screen, Text, errMsg } from '@/components/ui';
+import { Button, Card, Chip, ErrorText, Loading, Notice, Row, Screen, Text, errMsg } from '@/components/ui';
 import { ProfileLink } from '@/components/HeaderLinks';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
@@ -10,15 +10,45 @@ import { useLoad } from '@/lib/useAsync';
 import { formatDateTime } from '@/lib/format';
 import { colors } from '@/lib/theme';
 
+// Notification « Nouvelle version disponible », envoyée après une confirmation.
+function AnnounceUpdate() {
+  const { t } = useTranslation();
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const send = async () => {
+    setBusy(true); setError(null);
+    try { setSent(await api.adminAnnounceUpdate()); } catch (e) { setError(errMsg(e)); } finally { setBusy(false); setAsking(false); }
+  };
+  return (
+    <Card>
+      <Text weight="bold" style={{ fontSize: 17 }}>{t('admin.updateTitle')}</Text>
+      <Text style={{ color: colors.muted }}>{t('admin.updateHelp')}</Text>
+      {sent != null ? <Notice tone="success" text={t('admin.updateSent', { n: sent })} /> : asking ? (
+        <>
+          <Text weight="semibold">{t('admin.updateConfirm')}</Text>
+          <Row>
+            <Button title={t('admin.updateSend')} onPress={send} loading={busy} style={{ flex: 1 }} />
+            <Button variant="ghost" title={t('common.cancel')} onPress={() => setAsking(false)} disabled={busy} style={{ flex: 1 }} />
+          </Row>
+        </>
+      ) : <Button title={t('admin.updateNotify')} onPress={() => { setError(null); setAsking(true); }} />}
+      <ErrorText error={error} />
+    </Card>
+  );
+}
+
 export default function Admin() {
   const { t } = useTranslation();
   const { profile } = useSession();
-  const [tab, setTab] = useState<'payments' | 'drivers' | 'stats'>('payments');
+  const [tab, setTab] = useState<'payments' | 'drivers' | 'stats' | 'update'>('payments');
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const { data, loading, reload } = useLoad(async () => {
     if (tab === 'payments') return { kind: 'payments' as const, items: await api.adminPendingPayments() };
     if (tab === 'drivers') return { kind: 'drivers' as const, items: await api.adminDrivers() };
+    if (tab === 'update') return { kind: 'update' as const };
     return { kind: 'stats' as const, stats: await api.adminStats() };
   }, [tab]);
 
@@ -35,6 +65,7 @@ export default function Admin() {
         <Chip label={t('admin.payments')} selected={tab === 'payments'} onPress={() => setTab('payments')} />
         <Chip label={t('admin.drivers')} selected={tab === 'drivers'} onPress={() => setTab('drivers')} />
         <Chip label={t('admin.stats')} selected={tab === 'stats'} onPress={() => setTab('stats')} />
+        <Chip label={t('admin.update')} selected={tab === 'update'} onPress={() => setTab('update')} />
       </Row>
       <ErrorText error={error} />
       {loading && (!data || data.kind !== tab) ? <Loading /> : null}
@@ -66,6 +97,8 @@ export default function Admin() {
             <Button variant={v.validated ? 'ghost' : 'primary'} title={v.validated ? t('admin.unvalidate') : t('admin.validate')} onPress={() => act(v.id, () => api.adminValidateVehicle(v.id, !v.validated))} loading={busyId === v.id} />
           </Card>
         )))}
+
+      {tab === 'update' && <AnnounceUpdate />}
 
       {data?.kind === 'stats' && tab === 'stats' && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>

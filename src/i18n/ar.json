@@ -191,7 +191,14 @@
     "statPatrons": "حرفاء",
     "statOpen": "طلبات مفتوحة",
     "statDelivered": "رحلات توصّلت",
-    "statRevenue": "المداخيل"
+    "statRevenue": "المداخيل",
+    "update": "تحديث",
+    "updateTitle": "نسخة جديدة متوفّرة",
+    "updateHelp": "ابعث إشعار لكل الناس اللي عندهم التطبيق في التليفون. اعملها بعد نشر تحديث مهم.",
+    "updateNotify": "أعلم الناس الكل",
+    "updateConfirm": "تبعث الإشعار توّا؟",
+    "updateSend": "إيه، ابعث",
+    "updateSent": "الإشعار تبعث. عدد الناس: {{n}}"
   },
   "profile": {
     "title": "الملف",
@@ -212,7 +219,8 @@
     "vehicle_required": "زيد الكرهبة متاعك قبل.",
     "past_date": "النهار هذا فات.",
     "contact_first": "اتصل بالناقل قبل.",
-    "not_found": "موش موجود."
+    "not_found": "موش موجود.",
+    "update_too_soon": "فما إشعار تبعث قبل أقل من 10 دقايق."
   },
   "update": {
     "ready": "نسخة جديدة من التطبيق جاهزة.",

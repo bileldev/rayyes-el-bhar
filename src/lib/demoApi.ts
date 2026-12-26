@@ -394,6 +394,7 @@ export function createDemoApi(): Api {
       if (!isAdmin(s, s.session)) throw new Error('forbidden');
       const v = s.vehicles.find((x) => x.id === vid); if (v) v.validated = ok; await save();
     },
+    async adminAnnounceUpdate() { return 0; },
     async adminStats() {
       const s = await load();
       return {
