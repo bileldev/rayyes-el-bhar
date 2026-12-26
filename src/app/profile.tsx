@@ -7,6 +7,7 @@ import { Button, Card, Screen, Text } from '@/components/ui';
 import { LangSwitch } from '@/components/LangSwitch';
 import { api } from '@/lib/api';
 import { cityName } from '@/lib/cities';
+import { ltr } from '@/lib/format';
 import { unregisterPush } from '@/lib/push';
 import { useSession } from '@/lib/session';
 import { colors } from '@/lib/theme';
@@ -23,7 +24,7 @@ export default function ProfileScreen() {
             <Avatar uri={profile.avatar_url} name={profile.full_name} size={72} />
             <View style={{ flex: 1 }}>
               <Text weight="bold" style={{ fontSize: 18 }}>{profile.full_name}</Text>
-              <Text>{profile.phone}{profile.governorate ? ` · ${cityName(profile.governorate, lang)}` : ''}</Text>
+              <Text>{ltr(profile.phone)}{profile.governorate ? ` · ${cityName(profile.governorate, lang)}` : ''}</Text>
               <Text style={{ color: colors.muted }}>{t('profile.role')} : {roleLabel}</Text>
             </View>
           </View>
