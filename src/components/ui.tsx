@@ -1,11 +1,12 @@
 import React from 'react';
 import {
-  ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, Text as RNText, TextInput,
+  ActivityIndicator, Image, Linking, Pressable, StyleSheet, Text as RNText, TextInput,
   TextProps, View, ViewStyle, StyleProp, TextInputProps, Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { Link, router } from 'expo-router';
+import { KeyboardScroll, KeyboardSpace } from './KeyboardScroll';
 import { colors, fonts, radius } from '@/lib/theme';
 import { api } from '@/lib/api';
 import type { RequestStatus } from '@/lib/types';
@@ -39,24 +40,26 @@ export function Screen({
     </View>
   );
   return (
-    <SafeAreaView style={[styles.safe, { direction: rtl ? 'rtl' : 'ltr' }]} edges={['top', 'left', 'right']}>
-      <View style={styles.header}>
-        <View style={styles.headerSide}>
-          {back ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12} style={styles.backBtn}>
-              <RNText style={styles.backArrow}>{rtl ? '→' : '←'}</RNText>
-            </Pressable>
-          ) : (
-            <Image source={require('../../assets/brand/icone-app.png')} style={styles.headerLogo} accessibilityLabel={t('app.name')} />
-          )}
+    <KeyboardSpace>
+      <SafeAreaView style={[styles.safe, { direction: rtl ? 'rtl' : 'ltr' }]} edges={['top', 'left', 'right']}>
+        <View style={styles.header}>
+          <View style={styles.headerSide}>
+            {back ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12} style={styles.backBtn}>
+                <RNText style={styles.backArrow}>{rtl ? '→' : '←'}</RNText>
+              </Pressable>
+            ) : (
+              <Image source={require('../../assets/brand/icone-app.png')} style={styles.headerLogo} accessibilityLabel={t('app.name')} />
+            )}
+          </View>
+          <Text weight="bold" style={styles.headerTitle} numberOfLines={1}>{title ?? t('app.name')}</Text>
+          <View style={[styles.headerSide, { alignItems: 'flex-end' }]}>{right}</View>
         </View>
-        <Text weight="bold" style={styles.headerTitle} numberOfLines={1}>{title ?? t('app.name')}</Text>
-        <View style={[styles.headerSide, { alignItems: 'flex-end' }]}>{right}</View>
-      </View>
-      {scroll ? (
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">{body}</ScrollView>
-      ) : body}
-    </SafeAreaView>
+        {scroll ? (
+          <KeyboardScroll contentContainerStyle={styles.scroll}>{body}</KeyboardScroll>
+        ) : body}
+      </SafeAreaView>
+    </KeyboardSpace>
   );
 }
 
