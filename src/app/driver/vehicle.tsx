@@ -7,7 +7,7 @@ import { Button, Card, Chip, ErrorText, Field, Loading, Notice, Row, Screen, Tex
 import { api } from '@/lib/api';
 import { toDataUri, type PickedPhoto } from '@/lib/photos';
 import { colors, radius } from '@/lib/theme';
-import { MAX_VEHICLE_PHOTOS, categories, vehiclePhotos, type Vehicle, type VehicleType } from '@/lib/types';
+import { MAX_VEHICLE_PHOTOS, categories, vehiclePhotos, type CardSide, type Vehicle, type VehicleType } from '@/lib/types';
 
 export default function VehicleScreen() {
   const { t } = useTranslation();
@@ -18,8 +18,9 @@ export default function VehicleScreen() {
   const [plate, setPlate] = useState('');
   const [taxId, setTaxId] = useState('');
   const [photos, setPhotos] = useState<{ uri: string; mime?: string }[]>([]); // mime présent = nouvelle photo à envoyer
-  const [scan, setScan] = useState<'done' | 'partial' | null>(null);
-  const [scanning, setScanning] = useState(false);
+  const [scan, setScan] = useState<Partial<Record<CardSide, 'done' | 'partial'>>>({});
+  const [scanning, setScanning] = useState<CardSide | null>(null);
+  const [fridge, setFridge] = useState(false); // lu au dos de la carte
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,16 +34,20 @@ export default function VehicleScreen() {
   }, []);
 
   // Remplit seulement ce qui a été lu : le reste garde sa valeur.
-  const readCard = async (p: PickedPhoto) => {
-    setScan(null); setScanning(true);
+  const readCard = async (p: PickedPhoto, side: CardSide) => {
+    setScan((all) => ({ ...all, [side]: undefined })); setScanning(side);
     try {
-      const r = await api.scanCarteGrise(await toDataUri(p));
-      if (r.type) setType(r.type);
+      const r = await api.scanCarteGrise(await toDataUri(p), side);
+      // « Frigorifique » n'est écrit qu'au dos : la face avant ne l'efface pas.
+      if (r.type && (side === 'back' || !fridge)) setType(r.type);
+      if (side === 'back') setFridge(r.type === 'frigo');
       if (r.model) setModel(r.model);
       if (r.plate) setPlate(r.plate);
       if (r.capacity_kg) setCap(String(r.capacity_kg));
-      setScan(r.type && r.model && r.plate && r.capacity_kg ? 'done' : 'partial');
-    } finally { setScanning(false); }
+      if (r.tax_id) setTaxId(r.tax_id);
+      const complete = side === 'front' ? r.type && r.model && r.plate : r.capacity_kg;
+      setScan((all) => ({ ...all, [side]: complete ? 'done' : 'partial' }));
+    } finally { setScanning(null); }
   };
 
   const submit = async () => {
@@ -71,9 +76,14 @@ export default function VehicleScreen() {
       <Card>
         <Text weight="bold" style={{ fontSize: 17 }}>{t('scan.title')}</Text>
         <Text style={{ color: colors.muted }}>{t('scan.help')}</Text>
-        <PhotoButtons onPick={readCard} variant="primary" disabled={busy} />
-        {scanning && <Text accessibilityLiveRegion="polite">{t('scan.reading')}</Text>}
-        {scan && <Notice tone={scan === 'done' ? 'success' : 'warning'} text={t(scan === 'done' ? 'scan.done' : 'scan.partial')} />}
+        {(['front', 'back'] as const).map((side) => (
+          <View key={side} style={{ gap: 8 }}>
+            <Text weight="semibold">{t(`scan.${side}`)}</Text>
+            <PhotoButtons onPick={(p) => readCard(p, side)} variant="primary" disabled={busy || (!!scanning && scanning !== side)} />
+            {scanning === side && <Text accessibilityLiveRegion="polite">{t('scan.reading')}</Text>}
+            {scan[side] && <Notice tone={scan[side] === 'done' ? 'success' : 'warning'} text={t(scan[side] === 'done' ? 'scan.done' : 'scan.partial')} />}
+          </View>
+        ))}
       </Card>
       <Card>
         <Text weight="semibold" style={{ fontSize: 14 }}>{t('vehicle.type')}</Text>
@@ -98,7 +108,7 @@ export default function VehicleScreen() {
       </Card>
       {v && <Text style={{ fontSize: 13 }}>{t('vehicle.resubmitNote')}</Text>}
       <ErrorText error={error} />
-      <Button title={t('common.save')} onPress={submit} loading={busy} disabled={scanning} />
+      <Button title={t('common.save')} onPress={submit} loading={busy} disabled={!!scanning} />
     </Screen>
   );
 }

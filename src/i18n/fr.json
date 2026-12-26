@@ -290,9 +290,11 @@
   },
   "scan": {
     "title": "Remplir avec la carte grise",
-    "help": "Prends la carte grise en photo, bien à plat et bien éclairée. Un service de lecture automatique remplit la fiche ; la photo n'est pas gardée.",
+    "help": "Prends les deux faces en photo : tiens le téléphone dans le sens de la carte, bien à plat et bien éclairée. Un service de lecture automatique remplit la fiche ; les photos ne sont pas gardées.",
     "reading": "Lecture de la carte grise…",
-    "done": "Fiche remplie. Vérifie chaque champ avant d'enregistrer.",
-    "partial": "Une partie seulement a été lue. Vérifie et complète la fiche."
+    "done": "Face lue. Vérifie les champs avant d'enregistrer.",
+    "partial": "Une partie seulement a été lue. Vérifie et complète la fiche.",
+    "front": "1. Face avant (immatriculation)",
+    "back": "2. Face arrière (charge utile)"
   }
 }

@@ -1,31 +1,46 @@
-// Lecture d'une carte grise : POST /api/carte-grise
-// Corps : la photo en data URI (text/plain). En-tête : le jeton de connexion de l'app.
+// Lecture d'une carte grise : POST /api/carte-grise?side=front|back
+// Corps : la photo d'une face en data URI (text/plain). En-tête : le jeton de connexion de l'app.
 // La photo est lue par un modèle de Workers AI (quota gratuit par jour), jamais enregistrée.
 // Le nom, la CIN et l'adresse du propriétaire ne sont ni demandés ni renvoyés.
+//
+// La carte tunisienne a deux faces :
+// - avant : immatriculation, constructeur, type commercial, genre, « CIN (ou MF) » ;
+// - arrière : carrosserie, PTAC, poids à vide, charge utile (en tonnes : « 0.830 طن »).
 const MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
 const MAX_CHARS = 7_000_000; // ≈ 5 Mo de photo
 
-const nullable = (type) => ({ type: [type, 'null'] });
-const schema = {
+const askFor = (...names) => ({
   type: 'object',
-  properties: {
-    immatriculation: nullable('string'),
-    genre: nullable('string'),
-    carrosserie: nullable('string'),
-    constructeur: nullable('string'),
-    type_commercial: nullable('string'),
-    charge_utile_kg: nullable('number'),
+  properties: Object.fromEntries(names.map((n) => [n, { type: ['string', 'null'] }])),
+  required: names,
+});
+const rules = `Recopie exactement ce qui est imprimé, en français ou en arabe. Mets null si l'information est absente ou illisible, ne devine jamais.
+Ne donne ni le nom, ni la CIN, ni l'adresse du propriétaire.`;
+const sides = {
+  front: {
+    schema: askFor('immatriculation', 'constructeur', 'type_commercial', 'type_constructeur', 'genre', 'matricule_fiscale'),
+    prompt: `Voici la face avant d'une carte grise tunisienne (شهادة تسجيل).
+${rules}
+- immatriculation : en haut de la carte, deux nombres séparés par « تونس », de gauche à droite, sous la forme « 123 TUN 4567 »
+- constructeur (الصانع) : la marque
+- type_commercial (النوع التجاري) : le modèle. Cette case est souvent vide : mets alors null
+- type_constructeur (نوع الصنع) : le code du constructeur
+- genre (الصنف) : en arabe comme sur la carte, par exemple « شاحنة خفيفة », « شاحنة », « جرار », « سيارة خاصة »
+- matricule_fiscale : le numéro à côté de « CIN (ou MF) », seulement s'il contient une lettre, comme « 1234567A ». S'il n'a que des chiffres, c'est une CIN : mets null
+Réponds en JSON.`,
   },
-  required: ['immatriculation', 'genre', 'carrosserie', 'constructeur', 'type_commercial', 'charge_utile_kg'],
+  back: {
+    schema: askFor('carrosserie', 'ptac', 'poids_a_vide', 'charge_utile'),
+    prompt: `Voici la face arrière d'une carte grise tunisienne.
+${rules}
+Les poids sont écrits en tonnes (طن) avec trois décimales : recopie le nombre et l'unité, par exemple « 1.250 طن ».
+- carrosserie (الهيكل)
+- ptac (PTAC/PTRA) : le poids total autorisé
+- poids_a_vide (الوزن الفارغ)
+- charge_utile (الحمولة)
+Réponds en JSON.`,
+  },
 };
-const prompt = `Voici la photo d'une carte grise tunisienne (français et arabe).
-Recopie seulement ce qui est écrit sur la photo. Mets null si l'information est absente ou illisible, ne devine jamais.
-Ne donne ni le nom, ni la CIN, ni l'adresse du propriétaire.
-- immatriculation : deux nombres séparés par « تونس », de gauche à droite, sous la forme « 123 TUN 4567 »
-- genre : par exemple camionnette, camion, tracteur routier, voiture particulière
-- carrosserie, constructeur (marque), type_commercial (modèle)
-- charge_utile_kg : la charge utile en kilogrammes, pas le poids total
-Réponds en JSON.`;
 
 const text = (v, max = 60) => {
   const s = typeof v === 'string' ? v.trim() : '';
@@ -42,26 +57,84 @@ export function normalizePlate(raw) {
   return `${a} TUN ${b}`;
 }
 
+/** « 0.830 طن », « 2,700 t » ou « 3850 kg » → kilogrammes. Un nombre sous 100 est en tonnes. */
+export function kilos(raw) {
+  const n = parseFloat((text(raw)?.match(/\d+(?:[.,]\d+)?/)?.[0] ?? '').replace(',', '.'));
+  if (!(n > 0)) return null;
+  const kg = Math.round(n < 100 ? n * 1000 : n);
+  return kg <= 60000 ? kg : null;
+}
+
+/** La matricule fiscale (7 chiffres et une lettre) d'une société. Une CIN (8 chiffres) n'est jamais renvoyée. */
+export function taxIdOf(raw) {
+  return text(raw)?.replace(/[\s/.-]/g, '').toUpperCase().match(/^\d{7}[A-Z][A-Z0-9]{0,5}$/)?.[0] ?? null;
+}
+
 /** Genre et carrosserie de la carte → catégorie de l'app, ou null si le doute est permis. */
 export function categoryOf(genre, body) {
-  const s = `${genre ?? ''} ${body ?? ''}`.toLowerCase();
+  // Sans les traits d'allongement ni les voyelles : « شـــاحنة » → « شاحنة ».
+  const s = `${genre ?? ''} ${body ?? ''}`.toLowerCase().replace(/[\u0640\u064b-\u0652]/g, '').replace(/\s+/g, ' ');
   if (/frigo|isotherm|مبرد|تبريد/.test(s)) return 'frigo';
-  if (/tracteur\s*(routier|rout)|semi|مجرور/.test(s)) return 'semi';
-  if (/camionnette|fourgon|شاحنة خفيفة/.test(s)) return 'camionnette';
+  if (/tracteur\s*(routier|rout)|semi|مجرور|جرار/.test(s)) return 'semi';
+  if (/camionnette|fourgon|camion l[ée]ger|خفيف/.test(s)) return 'camionnette';
   if (/camion|شاحنة/.test(s)) return 'poids_lourd';
   if (/particuli|tourisme|سيارة/.test(s)) return 'tourisme';
   return null;
 }
 
-export function toVehicle(r) {
-  const kg = Math.round(Number(r?.charge_utile_kg));
-  const genre = text(r?.genre);
+export function readFront(r) {
+  const code = text(r?.type_constructeur);
+  const name = text(r?.type_commercial);
+  const brand = text(r?.constructeur);
   return {
     plate: normalizePlate(r?.immatriculation),
-    type: categoryOf(genre, text(r?.carrosserie)),
-    model: [text(r?.constructeur), text(r?.type_commercial)].filter(Boolean).join(' ').slice(0, 80) || null,
-    capacity_kg: kg > 0 && kg <= 60000 ? kg : null,
+    type: categoryOf(text(r?.genre)),
+    // Le code du constructeur (« FCCG1 ») ne dit rien aux clients : on garde la marque seule.
+    model: [brand, name !== code ? name : null].filter(Boolean).join(' ').slice(0, 80) || null,
+    capacity_kg: null,
+    tax_id: taxIdOf(r?.matricule_fiscale),
   };
+}
+
+export function readBack(r) {
+  const [total, empty, load] = [kilos(r?.ptac), kilos(r?.poids_a_vide), kilos(r?.charge_utile)];
+  // Sur la carte, poids total = poids à vide + charge utile. Sinon la photo a été mal lue.
+  const sure = !!total && !!empty && !!load && Math.abs(total - empty - load) <= 20;
+  return {
+    plate: null,
+    type: sure && categoryOf(null, text(r?.carrosserie)) === 'frigo' ? 'frigo' : null,
+    model: null,
+    capacity_kg: sure ? load : null,
+    tax_id: null,
+  };
+}
+
+/** Une photo prise en hauteur montre la carte couchée : le modèle invente alors des valeurs. On la redresse. */
+async function turn(env, image, degrees) {
+  if (!degrees) return image;
+  const bytes = Uint8Array.from(atob(image.slice(image.indexOf(',') + 1)), (c) => c.charCodeAt(0));
+  const out = await env.IMAGES.input(new Blob([bytes]).stream()).transform({ rotate: degrees }).output({ format: 'image/jpeg', quality: 85 });
+  const turned = new Uint8Array(await out.response().arrayBuffer());
+  let bin = '';
+  for (let i = 0; i < turned.length; i += 8192) bin += String.fromCharCode(...turned.subarray(i, i + 8192));
+  return `data:image/jpeg;base64,${btoa(bin)}`;
+}
+
+async function anglesOf(env, image) {
+  const bytes = Uint8Array.from(atob(image.slice(image.indexOf(',') + 1)), (c) => c.charCodeAt(0));
+  const { width, height } = await env.IMAGES.info(new Blob([bytes]).stream());
+  return height > width ? [270, 90] : [0, 180];
+}
+
+async function ask(env, side, image) {
+  const out = await env.AI.run(MODEL, {
+    messages: [{ role: 'user', content: [{ type: 'text', text: sides[side].prompt }, { type: 'image_url', image_url: { url: image } }] }],
+    response_format: { type: 'json_schema', json_schema: sides[side].schema },
+    temperature: 0,
+    max_tokens: 400,
+  });
+  const raw = out.response ?? out.choices?.[0]?.message?.content;
+  return typeof raw === 'string' ? JSON.parse(raw) : raw;
 }
 
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -82,17 +155,20 @@ export async function readCarteGrise(request, env) {
   if (image.length > MAX_CHARS) return json({ error: 'photo_too_big' }, 413);
   if (!/^data:image\/(jpeg|png|webp);base64,/.test(image)) return json({ error: 'scan_failed' }, 400);
 
+  // Les anciennes versions de l'app n'envoient pas la face : c'était l'avant.
+  const side = new URL(request.url).searchParams.get('side') === 'back' ? 'back' : 'front';
+  const good = side === 'back' ? (c) => c.capacity_kg : (c) => /^\d{1,3} TUN \d{1,4}$/.test(c.plate ?? '') && c.model;
+
   try {
-    const out = await env.AI.run(MODEL, {
-      messages: [{ role: 'user', content: [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: image } }] }],
-      response_format: { type: 'json_schema', json_schema: schema },
-      temperature: 0,
-      max_tokens: 400,
-    });
-    const raw = out.response ?? out.choices?.[0]?.message?.content;
-    const vehicle = toVehicle(typeof raw === 'string' ? JSON.parse(raw) : raw);
-    if (!vehicle.plate && !vehicle.model && !vehicle.type) return json({ error: 'scan_unreadable' }, 422);
-    return json(vehicle);
+    let best = null;
+    for (const degrees of await anglesOf(env, image)) {
+      const answer = await ask(env, side, await turn(env, image, degrees));
+      const card = side === 'back' ? readBack(answer) : readFront(answer);
+      if (good(card)) return json(card);
+      best ??= card;
+    }
+    if (side === 'back' || !best.plate) return json({ error: 'scan_unreadable' }, 422);
+    return json(best);
   } catch (e) {
     const msg = String(e?.message ?? e);
     // Le message d'erreur ne contient pas la photo ; on ne note jamais ce qui a été lu.
