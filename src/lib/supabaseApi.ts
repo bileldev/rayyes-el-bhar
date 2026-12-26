@@ -261,6 +261,9 @@ export function createSupabaseApi(url: string, key: string): Api {
     async registerPushToken(token, platform) {
       check(await sb.rpc('register_push_token', { tok: token, plat: platform, dev: await getDeviceId() }));
     },
+    async registerWebPush(endpoint, p256dh, auth) {
+      check(await sb.rpc('register_web_push', { endpoint, p256dh, auth, dev: await getDeviceId() }));
+    },
     async unregisterPushToken(token) {
       check(await sb.rpc('unregister_push_token', { tok: token }));
     },

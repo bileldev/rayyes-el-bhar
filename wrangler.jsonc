@@ -5,7 +5,7 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "rayyes-el-bhar",
   "compatibility_date": "2026-12-17",
-  // Le Worker recolle l'APK découpé et lit les cartes grises (voir worker/) ; tout le reste
+  // Le Worker recolle l'APK découpé, lit les cartes grises et envoie les notifications du site (voir worker/) ; tout le reste
   // est servi directement depuis les fichiers statiques.
   "main": "worker/index.js",
   "build": {
@@ -24,7 +24,8 @@
   "ratelimits": [
     { "name": "SCAN_LIMIT", "namespace_id": "58170", "simple": { "limit": 6, "period": 60 } }
   ],
-  // Valeurs publiques, les mêmes que dans .env.
+  // Valeurs publiques, les mêmes que dans .env. Le secret VAPID_JWK (clé des notifications du site)
+  // est enregistré dans Cloudflare, pas ici.
   "vars": {
     "SUPABASE_URL": "https://fmvdqzrlhbxgfmpykvks.supabase.co",
     "SUPABASE_KEY": "sb_publishable_yHjg2bcTvxnk30Ys_GDtHQ_LZno-ZcV"
