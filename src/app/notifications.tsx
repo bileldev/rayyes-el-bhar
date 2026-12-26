@@ -4,6 +4,7 @@ import { Redirect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, ErrorText, Loading, Screen, Text } from '@/components/ui';
 import { PushPrompt } from '@/components/PushPrompt';
+import { UpdateStatus } from '@/components/UpdateStatus';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { openNotification, useNotifications } from '@/lib/notifications';
@@ -25,6 +26,7 @@ export default function NotificationsScreen() {
 
   return (
     <Screen title={t('notif.title')} back>
+      <UpdateStatus announced={!!data?.some((n) => n.kind === 'app_update' && Date.now() - Date.parse(n.created_at) < 7 * 86_400_000)} />
       <PushPrompt />
       {unread > 0 && <Button variant="ghost" title={t('notif.markAll')} onPress={markAll} />}
       <ErrorText error={error} />

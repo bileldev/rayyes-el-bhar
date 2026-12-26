@@ -1,10 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Image, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { CardReader } from '@/components/CardReader';
 import { PhotoButtons } from '@/components/PhotoButtons';
 import { Button, Card, Chip, ErrorText, Field, Loading, Notice, Row, Screen, Text, errMsg } from '@/components/ui';
 import { api } from '@/lib/api';
+import type { CardReaderHandle } from '@/lib/cardReader';
 import { toDataUri, type PickedPhoto } from '@/lib/photos';
 import { colors, radius } from '@/lib/theme';
 import { MAX_VEHICLE_PHOTOS, categories, vehiclePhotos, type CardSide, type Vehicle, type VehicleType } from '@/lib/types';
@@ -20,6 +22,8 @@ export default function VehicleScreen() {
   const [photos, setPhotos] = useState<{ uri: string; mime?: string }[]>([]); // mime présent = nouvelle photo à envoyer
   const [scan, setScan] = useState<Partial<Record<CardSide, 'done' | 'partial'>>>({});
   const [scanning, setScanning] = useState<CardSide | null>(null);
+  const [preparing, setPreparing] = useState(false); // premier usage : le lecteur se télécharge
+  const reader = useRef<CardReaderHandle>(null);
   const [fridge, setFridge] = useState(false); // lu au dos de la carte
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,11 +37,22 @@ export default function VehicleScreen() {
     }).catch((e) => { setV(null); setError(errMsg(e)); });
   }, []);
 
+  // La carte est lue dans le téléphone. Le service en ligne ne sert que si le téléphone ne peut pas (ancienne app).
+  const scanPhoto = async (photo: string, side: CardSide) => {
+    if (api.mode === 'demo' || !reader.current) return api.scanCarteGrise(photo, side);
+    try {
+      return await reader.current.read(photo, side);
+    } catch (e) {
+      if (errMsg(e) !== 'reader_unavailable') throw e;
+      return api.scanCarteGrise(photo, side);
+    }
+  };
+
   // Remplit seulement ce qui a été lu : le reste garde sa valeur.
   const readCard = async (p: PickedPhoto, side: CardSide) => {
     setScan((all) => ({ ...all, [side]: undefined })); setScanning(side);
     try {
-      const r = await api.scanCarteGrise(await toDataUri(p), side);
+      const r = await scanPhoto(await toDataUri(p), side);
       // « Frigorifique » n'est écrit qu'au dos : la face avant ne l'efface pas.
       if (r.type && (side === 'back' || !fridge)) setType(r.type);
       if (side === 'back') setFridge(r.type === 'frigo');
@@ -80,10 +95,11 @@ export default function VehicleScreen() {
           <View key={side} style={{ gap: 8 }}>
             <Text weight="semibold">{t(`scan.${side}`)}</Text>
             <PhotoButtons onPick={(p) => readCard(p, side)} variant="primary" disabled={busy || (!!scanning && scanning !== side)} />
-            {scanning === side && <Text accessibilityLiveRegion="polite">{t('scan.reading')}</Text>}
+            {scanning === side && <Text accessibilityLiveRegion="polite">{t(preparing ? 'scan.preparing' : 'scan.reading')}</Text>}
             {scan[side] && <Notice tone={scan[side] === 'done' ? 'success' : 'warning'} text={t(scan[side] === 'done' ? 'scan.done' : 'scan.partial')} />}
           </View>
         ))}
+        <CardReader ref={reader} onPreparing={setPreparing} />
       </Card>
       <Card>
         <Text weight="semibold" style={{ fontSize: 14 }}>{t('vehicle.type')}</Text>

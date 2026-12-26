@@ -1,0 +1,7 @@
+Lecture de carte grise dans le téléphone : logiciels libres utilisés.
+
+- PaddleOCR, modèles PP-OCRv5 mobile (det.onnx, rec_ar.onnx, rec_la.onnx, ar.txt, la.txt)
+  © PaddlePaddle Authors, licence Apache 2.0 : https://github.com/PaddlePaddle/PaddleOCR
+  Conversion ONNX : https://github.com/PT-Perkasa-Pilar-Utama/ppu-paddle-ocr-models
+- ONNX Runtime Web 1.31.1 (ort*.mjs, ort*.wasm)
+  © Microsoft Corporation, licence MIT : https://github.com/microsoft/onnxruntime
