@@ -8,7 +8,7 @@ import { colors } from '@/lib/theme';
 import type { Payment, PaymentMethod, Settings } from '@/lib/types';
 
 export default function Pay() {
-  const { kind, request } = useLocalSearchParams<{ kind: 'subscription' | 'request'; request?: string }>();
+  const { kind, request, availability } = useLocalSearchParams<{ kind: Payment['kind']; request?: string; availability?: string }>();
   const { t } = useTranslation();
   const [settings, setSettings] = useState<Settings | null>(null);
   const [history, setHistory] = useState<Payment[]>([]);
@@ -23,14 +23,14 @@ export default function Pay() {
     api.listMyPayments().then(setHistory).catch(() => {});
   }, [sent]);
 
-  const amount = kind === 'subscription' ? settings?.price_subscription ?? 10 : settings?.price_request ?? 10;
+  const amount = settings && (kind === 'subscription' ? settings.price_subscription : kind === 'availability' ? settings.price_availability : settings.price_request);
   const number = method === 'd17' ? settings?.d17_number : method === 'flouci' ? settings?.flouci_number : '';
 
   const submit = async () => {
     if (!ref.trim()) { setError(t('common.required')); return; }
     setBusy(true); setError(null);
     try {
-      await api.createPayment({ kind: kind === 'subscription' ? 'subscription' : 'request', request_id: request ?? null, method, reference: ref.trim() });
+      await api.createPayment({ kind, request_id: request ?? null, ...(availability ? { availability_id: availability } : {}), method, reference: ref.trim() });
       setSent(true);
     } catch (e) { setError(errMsg(e)); } finally { setBusy(false); }
   };
@@ -38,8 +38,8 @@ export default function Pay() {
   return (
     <Screen title={t('pay.title')} back>
       <Card>
-        <Text weight="bold" style={{ fontSize: 17 }}>{kind === 'subscription' ? t('pay.subscription') : t('pay.requestFee')}</Text>
-        <Text weight="bold" style={{ fontSize: 26, color: colors.navy }}>{t('pay.amount', { n: amount })}</Text>
+        <Text weight="bold" style={{ fontSize: 17 }}>{t(kind === 'subscription' ? 'pay.subscription' : kind === 'availability' ? 'pay.availabilityFee' : 'pay.requestFee')}</Text>
+        <Text weight="bold" style={{ fontSize: 26, color: colors.navy }}>{amount == null ? '…' : t('pay.amount', { n: amount })}</Text>
       </Card>
       {sent ? (
         <>

@@ -1,7 +1,7 @@
 {
   "app": {
-    "name": "Rayyes el Bhar",
-    "tagline": "Le transport du poisson et du matériel de pêche, de port en port.",
+    "name": "Rayyes Ettrik",
+    "tagline": "Trouve un transporteur partout en Tunisie.",
     "downloadAndroid": "📱 Télécharger l'app Android"
   },
   "common": {
@@ -29,21 +29,22 @@
     "haveAccount": "Déjà un compte ? Connecte-toi",
     "checkEmail": "Compte créé. Ouvre l'e-mail de confirmation puis connecte-toi.",
     "logout": "Se déconnecter",
-    "demoHint": "Démo : admin@demo.tn ou patron@demo.tn, mot de passe demo1234",
+    "demoHint": "Démo : admin@demo.tn, patron@demo.tn ou chauffeur@demo.tn, mot de passe demo1234",
     "otherDevice": "Ton compte a été ouvert sur un autre appareil, alors il a été fermé ici. Un compte chauffeur ne marche que sur un seul appareil à la fois."
   },
   "onboarding": {
     "title": "Ton profil",
     "whoAreYou": "Tu es…",
-    "patron": "Patron",
-    "patronDesc": "Je publie des transports à faire",
-    "driver": "Chauffeur",
+    "patron": "Client",
+    "patronDesc": "Je cherche un transporteur",
+    "driver": "Transporteur",
     "driverDesc": "Je transporte la marchandise",
     "fullName": "Nom et prénom",
     "phone": "Téléphone",
     "phoneHint": "+216 …",
     "governorate": "Gouvernorat",
-    "continue": "Continuer"
+    "continue": "Continuer",
+    "whatsappOptional": "WhatsApp (facultatif)"
   },
   "nav": {
     "home": "Accueil",
@@ -59,10 +60,14 @@
     "other": "Autre"
   },
   "vehicleType": {
-    "frigo": "Camion frigorifique",
+    "frigo": "Frigorifique",
     "isotherme": "Camion isotherme",
     "pickup": "Pick-up",
-    "plateau": "Plateau"
+    "plateau": "Plateau",
+    "tourisme": "Tourisme",
+    "camionnette": "Camionnette",
+    "poids_lourd": "Poids lourd",
+    "semi": "Semi-remorque"
   },
   "status": {
     "pending_payment": "En attente de paiement",
@@ -92,7 +97,8 @@
     "notes": "Remarques",
     "submit": "Créer la demande",
     "feeNote": "La demande sera visible des chauffeurs après paiement de {{n}} DT.",
-    "invalidDate": "Date ou heure invalide"
+    "invalidDate": "Date ou heure invalide",
+    "freeNote": "La publication est gratuite en ce moment."
   },
   "driver": {
     "title": "Courses disponibles",
@@ -108,18 +114,21 @@
     "subPending": "Paiement d'abonnement envoyé, en attente de validation.",
     "subUntil": "Abonné jusqu'au {{date}}",
     "subscribe": "Payer l'abonnement",
-    "accept": "Accepter la course"
+    "accept": "Accepter la course",
+    "freeUntil": "Gratuit jusqu'au {{date}}"
   },
   "vehicle": {
     "title": "Mon véhicule",
     "type": "Type de véhicule",
-    "capacity": "Capacité (kg)",
+    "capacity": "Capacité (kg, facultatif)",
     "plate": "Immatriculation",
-    "docs": "Permis et carte grise",
-    "docsHint": "Numéro du permis, numéro de la carte grise",
     "validated": "Validé",
     "notValidated": "En attente de validation",
-    "resubmitNote": "Toute modification repasse en validation."
+    "resubmitNote": "Toute modification repasse en validation.",
+    "taxId": "Matricule fiscale",
+    "photo": "Photo du camion",
+    "addPhoto": "Ajouter une photo",
+    "changePhoto": "Changer la photo"
   },
   "request": {
     "title": "Détail de la course",
@@ -130,8 +139,8 @@
     "notes": "Remarques",
     "contact": "Contact",
     "call": "Appeler",
-    "patron": "Patron",
-    "driver": "Chauffeur",
+    "patron": "Client",
+    "driver": "Transporteur",
     "markEnRoute": "Je suis en route",
     "markDelivered": "Marquer livrée",
     "cancel": "Annuler la demande",
@@ -144,7 +153,7 @@
     "confirmDeliveredQ": "{{name}} dit avoir livré la marchandise. Tu confirmes ?",
     "confirmYes": "Oui, je confirme",
     "confirmNo": "Non, ce n'est pas vrai",
-    "waitingPatron": "« {{status}} » envoyé au patron. En attente de sa confirmation."
+    "waitingPatron": "« {{status}} » envoyé au client. En attente de sa confirmation."
   },
   "pay": {
     "title": "Paiement",
@@ -164,21 +173,22 @@
     "history": "Mes paiements",
     "pending": "En attente",
     "approved": "Validé",
-    "rejected": "Refusé"
+    "rejected": "Refusé",
+    "availabilityFee": "Publication d'une disponibilité"
   },
   "admin": {
     "title": "Administration",
     "payments": "Paiements à valider",
-    "drivers": "Chauffeurs",
+    "drivers": "Transporteurs",
     "stats": "Chiffres",
     "approve": "Valider",
     "reject": "Refuser",
     "noPayments": "Aucun paiement en attente.",
-    "noDrivers": "Aucun chauffeur inscrit.",
+    "noDrivers": "Aucun transporteur inscrit.",
     "validate": "Valider le véhicule",
     "unvalidate": "Retirer la validation",
-    "statDrivers": "Chauffeurs",
-    "statPatrons": "Patrons",
+    "statDrivers": "Transporteurs",
+    "statPatrons": "Clients",
     "statOpen": "Demandes ouvertes",
     "statDelivered": "Courses livrées",
     "statRevenue": "Encaissé"
@@ -198,7 +208,11 @@
     "Email not confirmed": "Confirme d'abord ton e-mail.",
     "other_device": "Ce compte est utilisé sur un autre appareil. Reconnecte-toi.",
     "nothing_to_confirm": "Rien à confirmer : la course a déjà été mise à jour.",
-    "forbidden": "Action non autorisée."
+    "forbidden": "Action non autorisée.",
+    "vehicle_required": "Ajoute d'abord ton véhicule.",
+    "past_date": "Cette date est déjà passée.",
+    "contact_first": "Contacte d'abord le transporteur.",
+    "not_found": "Introuvable."
   },
   "update": {
     "ready": "Une nouvelle version de l'app est prête.",
@@ -210,5 +224,43 @@
     "markAll": "Tout marquer comme lu",
     "open": "Ouvre la course",
     "bellUnread": "Notifications, {{n}} non lues"
+  },
+  "section": {
+    "general": "Transport général",
+    "generalClient": "Trouve un camion ou une camionnette et appelle le transporteur.",
+    "generalDriver": "Publie tes trajets et tes disponibilités.",
+    "fishing": "Rayyes el Bhar",
+    "fishingClient": "Transport de poisson et de matériel de pêche.",
+    "fishingDriver": "Courses de poisson et de matériel de pêche."
+  },
+  "home": {
+    "free": "Tout est gratuit jusqu'au {{date}}."
+  },
+  "general": {
+    "category": "Catégorie",
+    "all": "Toutes",
+    "city": "Ville",
+    "area": "Cité",
+    "choose": "Choisir",
+    "anywhere": "Partout",
+    "today": "Aujourd'hui",
+    "tomorrow": "Demain",
+    "timeOptional": "Heure (facultatif)",
+    "results": "Résultats : {{n}}",
+    "noResults": "Aucun transporteur pour cette recherche. Essaie une autre date ou « Partout ».",
+    "leaveReview": "Laisse un avis",
+    "yourReview": "Ton avis",
+    "publish": "Publier une disponibilité",
+    "mine": "Mes disponibilités",
+    "noneYet": "Aucune disponibilité publiée pour l'instant.",
+    "payToPublish": "Payer pour publier",
+    "update": "Mettre à jour",
+    "remove": "Retirer",
+    "state": {
+      "published": "Publiée",
+      "pending_payment": "En attente de paiement",
+      "paying": "Paiement en cours de validation",
+      "past": "Date passée"
+    }
   }
 }

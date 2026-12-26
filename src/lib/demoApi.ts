@@ -2,7 +2,10 @@
 // Mêmes règles que la base Supabase, pour tester l'app sans compte.
 import { storage } from './storage';
 import { demoLocations } from './demoLocations';
+import { accessUntil, isFreePeriod } from './access';
+import { todayISO } from './format';
 import type {
+  Availability,
   Api, AppNotification, Profile, Vehicle, TransportRequest, Payment, Subscription, Settings,
 } from './types';
 
@@ -18,10 +21,15 @@ interface State {
   subscriptions: Subscription[];
   ratings: Rating[];
   notifications?: AppNotification[];
+  availabilities?: Availability[];
+  contacts?: string[]; // client|transporteur
+  reviews?: { author_id: string; driver_id: string; stars: number }[];
 }
 
-const KEY = 'rayyes-demo-v1';
-const settings: Settings = { price_subscription: 10, price_request: 10, d17_number: '', flouci_number: '' };
+const KEY = 'rayyes-demo-v2';
+const settings: Settings = {
+  price_subscription: 18, price_request: 2, price_availability: 2, free_until: '2027-02-28', trial_days: 30, d17_number: '', flouci_number: '',
+};
 const uuid = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
   const r = (Math.random() * 16) | 0;
   return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
@@ -38,6 +46,14 @@ function seed(): State {
     id: 'demo-admin', role: 'admin', full_name: 'Admin', phone: '+216 20 000 000',
     lang: 'fr', governorate: null, rating_avg: null, rating_count: 0,
   };
+  const driver: Profile = {
+    id: 'demo-driver', role: 'driver', full_name: 'Karim Trabelsi', phone: '+216 20 000 002', whatsapp: '+216 20 000 002',
+    lang: 'fr', governorate: 'Sousse', rating_avg: 4.6, rating_count: 9, created_at: new Date(now).toISOString(),
+  };
+  const avail = (over: Partial<Availability>): Availability => ({
+    id: uuid(), driver_id: driver.id, category: 'poids_lourd', from_city: 'Tunis', from_area: 'El Menzah', to_city: 'Sousse', to_area: null,
+    day: todayISO(1), leave_at: '08:00', notes: null, status: 'published', created_at: new Date(now).toISOString(), ...over,
+  });
   const req = (over: Partial<TransportRequest>): TransportRequest => ({
     id: uuid(), patron_id: patron.id, cargo_type: 'fresh_fish', weight_kg: 500, needs_cold: true,
     from_label: 'Port de Sfax', to_label: 'Marché de gros Bir El Kassaa', pickup_at: new Date(now + day).toISOString(),
@@ -47,10 +63,15 @@ function seed(): State {
     accounts: [
       { id: admin.id, email: 'admin@demo.tn', password: 'demo1234' },
       { id: patron.id, email: 'patron@demo.tn', password: 'demo1234' },
+      { id: driver.id, email: 'chauffeur@demo.tn', password: 'demo1234' },
     ],
     session: null,
-    profiles: [patron, admin],
-    vehicles: [],
+    profiles: [patron, admin, driver],
+    vehicles: [{ id: 'demo-vehicle', driver_id: driver.id, type: 'poids_lourd', capacity_kg: 8000, plate: '200 TUN 1234', tax_id: '1234567A', photo_url: null, validated: true }],
+    availabilities: [
+      avail({}),
+      avail({ category: 'frigo', from_city: 'Sfax', from_area: null, to_city: 'Tunis', to_area: 'Bir El Kassaa', leave_at: null, day: todayISO(2), notes: 'Retour à vide, prix à discuter.' }),
+    ],
     requests: [
       req({}),
       req({ cargo_type: 'nets', needs_cold: false, weight_kg: 300, from_label: 'Port de Mahdia', to_label: 'Port de Chebba', proposed_price: 120, pickup_at: new Date(now + 2 * day).toISOString() }),
@@ -88,8 +109,11 @@ export function createDemoApi(): Api {
   };
   const profileOf = (s: State, id: string | null) => s.profiles.find((p) => p.id === id) ?? null;
   const isAdmin = (s: State, id: string | null) => profileOf(s, id)?.role === 'admin';
+  const lastSub = (s: State, id: string) =>
+    [...s.subscriptions].filter((x) => x.driver_id === id).sort((a, b) => b.ends_at.localeCompare(a.ends_at))[0] ?? null;
+  const access = (s: State, id: string) => { const p = profileOf(s, id); return !!p && !!accessUntil(settings, p, lastSub(s, id)); };
   const activeSub = (s: State, id: string) =>
-    s.subscriptions.some((x) => x.driver_id === id && new Date(x.ends_at).getTime() > Date.now()) &&
+    access(s, id) &&
     s.vehicles.some((v) => v.driver_id === id && v.validated);
   const notify = (id: string | null) => listeners.forEach((l) => l(id));
 
@@ -131,7 +155,7 @@ export function createDemoApi(): Api {
         await save(); return existing;
       }
       if (p.role === 'admin') throw new Error('forbidden role');
-      const prof: Profile = { id, rating_avg: null, rating_count: 0, ...p };
+      const prof: Profile = { id, rating_avg: null, rating_count: 0, created_at: new Date().toISOString(), ...p };
       s.profiles.push(prof); await save(); return prof;
     },
     async getProfile(id) {
@@ -153,9 +177,65 @@ export function createDemoApi(): Api {
       else { veh = { id: uuid(), driver_id: id, validated: false, ...v }; s.vehicles.push(veh); }
       await save(); return veh;
     },
+    async uploadVehiclePhoto(uri) { return uri; },
+
+    async listMyAvailabilities() {
+      const s = await load(); const id = await requireMe();
+      return (s.availabilities ?? []).filter((a) => a.driver_id === id && a.status !== 'cancelled').sort((a, b) => b.day.localeCompare(a.day));
+    },
+    async saveAvailability(n, aid) {
+      const s = await load(); const id = await requireMe();
+      if (!s.vehicles.some((v) => v.driver_id === id)) throw new Error('vehicle_required');
+      if (n.day < todayISO(0)) throw new Error('past_date');
+      s.availabilities ??= [];
+      let a = s.availabilities.find((x) => x.id === aid && x.driver_id === id);
+      if (a) Object.assign(a, n);
+      else {
+        if (!access(s, id)) throw new Error('subscription_required');
+        a = { id: uuid(), driver_id: id, status: isFreePeriod(settings) ? 'published' : 'pending_payment', created_at: new Date().toISOString(), ...n };
+        s.availabilities.push(a);
+      }
+      await save(); return a;
+    },
+    async cancelAvailability(aid) {
+      const s = await load(); const id = await requireMe();
+      const a = s.availabilities?.find((x) => x.id === aid && x.driver_id === id);
+      if (a) a.status = 'cancelled';
+      await save();
+    },
+    async searchAvailabilities(f) {
+      const s = await load(); const id = await requireMe();
+      return (s.availabilities ?? [])
+        .filter((a) => a.status === 'published' && a.day >= todayISO(0) && activeSub(s, a.driver_id)
+          && (!f.category || a.category === f.category) && (!f.from_city || a.from_city === f.from_city) && (!f.to_city || a.to_city === f.to_city)
+          && (!f.day || a.day === f.day) && (!f.time || !a.leave_at || a.leave_at >= f.time))
+        .sort((a, b) => a.day.localeCompare(b.day))
+        .map((a) => {
+          const p = profileOf(s, a.driver_id)!;
+          return {
+            ...a, full_name: p.full_name, phone: p.phone, whatsapp: p.whatsapp ?? null, rating_avg: p.rating_avg, rating_count: p.rating_count,
+            photo_url: s.vehicles.find((v) => v.driver_id === a.driver_id)?.photo_url ?? null,
+            contacted: !!s.contacts?.includes(`${id}|${a.driver_id}`),
+            my_stars: s.reviews?.find((r) => r.author_id === id && r.driver_id === a.driver_id)?.stars ?? null,
+          };
+        });
+    },
+    async contactTransporter(aid) {
+      const s = await load(); const id = await requireMe();
+      const a = s.availabilities?.find((x) => x.id === aid);
+      if (a) (s.contacts ??= []).push(`${id}|${a.driver_id}`);
+      await save();
+    },
+    async reviewTransporter(driverId, stars) {
+      const s = await load(); const id = await requireMe();
+      if (!s.contacts?.includes(`${id}|${driverId}`)) throw new Error('contact_first');
+      s.reviews = [...(s.reviews ?? []).filter((r) => r.author_id !== id || r.driver_id !== driverId), { author_id: id, driver_id: driverId, stars }];
+      await save();
+    },
+
     async getMySubscription() {
       const s = await load(); const id = await requireMe();
-      return [...s.subscriptions].filter((x) => x.driver_id === id).sort((a, b) => b.ends_at.localeCompare(a.ends_at))[0] ?? null;
+      return lastSub(s, id);
     },
     async searchOpenRequests(f) {
       const s = await load(); const id = await requireMe();
@@ -183,7 +263,7 @@ export function createDemoApi(): Api {
     async createRequest(n) {
       const s = await load(); const id = await requireMe();
       if (profileOf(s, id)?.role !== 'patron') throw new Error('forbidden');
-      const r: TransportRequest = { id: uuid(), patron_id: id, status: 'pending_payment', driver_id: null, created_at: new Date().toISOString(), ...n };
+      const r: TransportRequest = { id: uuid(), patron_id: id, status: isFreePeriod(settings) ? 'open' : 'pending_payment', driver_id: null, created_at: new Date().toISOString(), ...n };
       s.requests.push(r); await save(); return r;
     },
     async listMyRequests() {
@@ -269,8 +349,8 @@ export function createDemoApi(): Api {
     async createPayment(p) {
       const s = await load(); const id = await requireMe();
       s.payments.push({
-        id: uuid(), user_id: id, kind: p.kind, request_id: p.request_id ?? null,
-        amount: p.kind === 'subscription' ? settings.price_subscription : settings.price_request,
+        id: uuid(), user_id: id, kind: p.kind, request_id: p.request_id ?? null, availability_id: p.availability_id ?? null,
+        amount: p.kind === 'subscription' ? settings.price_subscription : p.kind === 'availability' ? settings.price_availability : settings.price_request,
         method: p.method, reference: p.reference, status: 'pending', created_at: new Date().toISOString(),
       });
       await save();
@@ -295,6 +375,9 @@ export function createDemoApi(): Api {
         const last = s.subscriptions.filter((x) => x.driver_id === p.user_id).map((x) => new Date(x.ends_at).getTime());
         const start = Math.max(Date.now(), ...last);
         s.subscriptions.push({ id: uuid(), driver_id: p.user_id, starts_at: new Date(start).toISOString(), ends_at: new Date(start + 30 * 86400000).toISOString() });
+      } else if (approve && p.kind === 'availability') {
+        const a = s.availabilities?.find((x) => x.id === p.availability_id);
+        if (a && a.status === 'pending_payment') a.status = 'published';
       } else if (approve && p.request_id) {
         const r = s.requests.find((x) => x.id === p.request_id);
         if (r && r.status === 'pending_payment') r.status = 'open';

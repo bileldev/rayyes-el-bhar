@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { Switch, View } from 'react-native';
 import { Redirect, router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Button, Card, Chip, ErrorText, Loading, Notice, Row, Screen, Text } from '@/components/ui';
+import { Button, Card, Chip, ErrorText, Loading, Row, Screen, Text } from '@/components/ui';
 import { RequestCard } from '@/components/RequestCard';
+import { DriverStatusView, useDriverStatus } from '@/components/DriverStatus';
 import { PlaceInput } from '@/components/PlaceInput';
 import { ProfileLink } from '@/components/HeaderLinks';
 import { api } from '@/lib/api';
@@ -23,38 +24,17 @@ export default function DriverHome() {
   const [coldOnly, setColdOnly] = useState(false);
   const [filters, setFilters] = useState<RequestFilters>({});
 
-  const status = useLoad(async () => {
-    const [vehicle, sub, payments] = await Promise.all([api.getMyVehicle(), api.getMySubscription(), api.listMyPayments()]);
-    const active = !!sub && new Date(sub.ends_at).getTime() > Date.now();
-    return { vehicle, sub, active, subPending: payments.some((p) => p.kind === 'subscription' && p.status === 'pending') };
-  });
+  const status = useDriverStatus();
   const list = useLoad(() => (tab === 'search' ? api.searchOpenRequests(filters) : api.listMyTrips()), [tab, filters]);
 
   if (!profile) return <Redirect href="/" />;
   const s = status.data;
-  const canSee = s && s.active && s.vehicle?.validated;
+  const canSee = s?.canSee;
   const dates = [undefined, todayISO(0), todayISO(1), todayISO(2)];
 
   return (
-    <Screen title={t('driver.title')} right={<ProfileLink />}>
-      {status.loading && !s ? <Loading /> : s && (
-        <>
-          {!s.vehicle ? (
-            <Notice text={t('driver.noVehicle')} tone="warning"><Button title={t('driver.addVehicle')} onPress={() => router.push('/driver/vehicle')} /></Notice>
-          ) : !s.vehicle.validated ? (
-            <Notice text={t('driver.vehiclePending')} tone="warning"><Button variant="ghost" title={t('vehicle.title')} onPress={() => router.push('/driver/vehicle')} /></Notice>
-          ) : null}
-          {s.active ? (
-            <Notice text={t('driver.subUntil', { date: formatDate(s.sub!.ends_at) })} tone="success" />
-          ) : s.subPending ? (
-            <Notice text={t('driver.subPending')} tone="info" />
-          ) : (
-            <Notice text={t('driver.noSub', { n: 10 })} tone="warning">
-              <Button title={t('driver.subscribe')} onPress={() => router.push({ pathname: '/pay', params: { kind: 'subscription' } })} />
-            </Notice>
-          )}
-        </>
-      )}
+    <Screen title={t('section.fishing')} back right={<ProfileLink />}>
+      <DriverStatusView status={status} />
 
       <Row>
         <Chip label={t('driver.title')} selected={tab === 'search'} onPress={() => setTab('search')} />

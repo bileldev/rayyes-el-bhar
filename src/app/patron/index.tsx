@@ -15,8 +15,9 @@ export default function PatronHome() {
   const { data, error, loading } = useLoad(() => api.listMyRequests());
   if (!profile) return <Redirect href="/" />;
   return (
-    <Screen title={t('patron.title')} right={<ProfileLink />}>
+    <Screen title={t('section.fishing')} back right={<ProfileLink />}>
       <Button title={`+ ${t('patron.new')}`} onPress={() => router.push('/patron/new')} />
+      <Text weight="bold" style={{ fontSize: 18 }}>{t('patron.title')}</Text>
       <ErrorText error={error} />
       {loading && !data ? <Loading /> : data && data.length === 0 ? (
         <Text style={{ color: colors.muted, textAlign: 'center', marginTop: 20 }}>{t('patron.empty')}</Text>

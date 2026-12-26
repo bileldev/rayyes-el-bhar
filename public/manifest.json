@@ -1,7 +1,7 @@
 {
-  "name": "رَيِّس البحار · Rayyes el Bhar",
-  "short_name": "رَيِّس البحار",
-  "description": "Transport du poisson et du matériel de pêche en Tunisie",
+  "name": "رَيِّس الطريق · Rayyes Ettrik",
+  "short_name": "رَيِّس الطريق",
+  "description": "Transport de marchandises partout en Tunisie, avec Rayyes el Bhar pour la pêche",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

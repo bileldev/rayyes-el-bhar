@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 import { Redirect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, Chip, ErrorText, Loading, Row, Screen, Text, errMsg } from '@/components/ui';
@@ -44,7 +44,7 @@ export default function Admin() {
         : data.items.map((p) => (
           <Card key={p.id}>
             <Text weight="bold">{p.user?.full_name ?? '—'} · {p.user?.phone ?? ''}</Text>
-            <Text>{p.kind === 'subscription' ? t('pay.subscription') : t('pay.requestFee')} · {t('common.dt', { n: p.amount })}</Text>
+            <Text>{t(p.kind === 'subscription' ? 'pay.subscription' : p.kind === 'availability' ? 'pay.availabilityFee' : 'pay.requestFee')} · {t('common.dt', { n: p.amount })}</Text>
             <Text style={{ color: colors.muted }}>{t(`pay.${p.method}`)} · {p.reference} · {formatDateTime(p.created_at)}</Text>
             <Row>
               <Button title={t('admin.approve')} onPress={() => act(p.id, () => api.adminReviewPayment(p.id, true))} loading={busyId === p.id} style={{ flex: 1 }} />
@@ -58,7 +58,9 @@ export default function Admin() {
         : data.items.map(({ profile: d, vehicle: v }) => (
           <Card key={v.id}>
             <Text weight="bold">{d.full_name} · {d.phone}</Text>
-            <Text>{t(`vehicleType.${v.type}`)} · {t('common.kg', { n: v.capacity_kg })} · {v.plate}</Text>
+            <Text>{t(`vehicleType.${v.type}`)}{v.capacity_kg ? ` · ${t('common.kg', { n: v.capacity_kg })}` : ''} · {v.plate}</Text>
+            {v.tax_id ? <Text>{t('vehicle.taxId')} : {v.tax_id}</Text> : null}
+            {v.photo_url ? <Image source={{ uri: v.photo_url }} style={{ width: '100%', height: 190, borderRadius: 14, backgroundColor: colors.border }} accessibilityLabel={t('vehicle.photo')} /> : null}
             {v.doc_note ? <Text style={{ color: colors.muted }}>{v.doc_note}</Text> : null}
             <Text weight="semibold" style={{ color: v.validated ? colors.success : colors.warning }}>{v.validated ? t('vehicle.validated') : t('vehicle.notValidated')}</Text>
             <Button variant={v.validated ? 'ghost' : 'primary'} title={v.validated ? t('admin.unvalidate') : t('admin.validate')} onPress={() => act(v.id, () => api.adminValidateVehicle(v.id, !v.validated))} loading={busyId === v.id} />

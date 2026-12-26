@@ -1,36 +1,40 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { Redirect, router } from 'expo-router';
+import { Redirect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, Chip, ErrorText, Field, Row, Screen, Text, errMsg } from '@/components/ui';
 import { LangSwitch } from '@/components/LangSwitch';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { colors, radius } from '@/lib/theme';
-import { governorates } from '@/lib/format';
+import { cities, cityName } from '@/lib/cities';
+import { validPhone } from '@/lib/contact';
 import type { Role } from '@/lib/types';
 
 export default function Onboarding() {
   const { t } = useTranslation();
   const { userId, profile, lang, refreshProfile } = useSession();
+  const justSaved = useRef(false);
   const [role, setRole] = useState<Role | null>(null);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [whatsapp, setWhatsapp] = useState('');
   const [gov, setGov] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!userId) return <Redirect href="/welcome" />;
-  if (profile) return <Redirect href="/" />;
+  // Un nouveau transporteur passe tout de suite à l'ajout de son véhicule.
+  if (profile) return <Redirect href={justSaved.current && profile.role === 'driver' ? '/driver/vehicle' : '/'} />;
 
   const submit = async () => {
-    if (!role || !name.trim() || phone.replace(/\D/g, '').length < 8) { setError(t('common.required')); return; }
+    if (!role || !name.trim() || !validPhone(phone) || (role === 'driver' && !validPhone(whatsapp))) { setError(t('common.required')); return; }
     setBusy(true); setError(null);
     try {
-      await api.saveMyProfile({ role, full_name: name.trim(), phone: phone.trim(), lang, governorate: gov });
+      await api.saveMyProfile({ role, full_name: name.trim(), phone: phone.trim(), whatsapp: whatsapp.trim() || null, lang, governorate: gov });
       await api.claimDevice();
-      await refreshProfile();
-      router.replace(role === 'driver' ? '/driver/vehicle' : '/patron');
+      justSaved.current = true;
+      await refreshProfile(); // le profil chargé déclenche la redirection ci-dessus
     } catch (e) { setError(errMsg(e)); } finally { setBusy(false); }
   };
 
@@ -56,8 +60,9 @@ export default function Onboarding() {
       <Card>
         <Field label={t('onboarding.fullName')} value={name} onChangeText={setName} autoComplete="name" />
         <Field label={t('onboarding.phone')} hint={t('onboarding.phoneHint')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" inputMode="tel" />
+        <Field label={role === 'driver' ? 'WhatsApp' : t('onboarding.whatsappOptional')} hint={t('onboarding.phoneHint')} value={whatsapp} onChangeText={setWhatsapp} keyboardType="phone-pad" inputMode="tel" />
         <Text weight="semibold" style={{ fontSize: 14 }}>{t('onboarding.governorate')}</Text>
-        <Row>{governorates.map((g) => <Chip key={g} label={g} selected={gov === g} onPress={() => setGov(g)} />)}</Row>
+        <Row>{cities.map((g) => <Chip key={g} label={cityName(g, lang)} selected={gov === g} onPress={() => setGov(g)} />)}</Row>
       </Card>
       <ErrorText error={error} />
       <Button title={t('onboarding.continue')} onPress={submit} loading={busy} />

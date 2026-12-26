@@ -6,5 +6,5 @@ export default function Index() {
   if (!userId) return <Redirect href="/welcome" />;
   if (!profile) return <Redirect href="/onboarding" />;
   if (profile.role === 'admin') return <Redirect href="/admin" />;
-  return <Redirect href={profile.role === 'driver' ? '/driver' : '/patron'} />;
+  return <Redirect href="/home" />;
 }
