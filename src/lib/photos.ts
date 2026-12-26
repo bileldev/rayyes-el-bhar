@@ -31,7 +31,9 @@ export async function pickPhoto(from: 'camera' | 'library', { square = false } =
   if (Platform.OS === 'web') {
     try { return await shrinkOnWeb(a.uri, square ? 800 : 1800); } catch { throw new Error('photo_unreadable'); }
   }
-  return { uri: a.uri, mime: a.mimeType ?? 'image/jpeg' };
+  // Le téléphone réenregistre la photo en JPEG (ou en PNG), mais mimeType donne le type d'origine,
+  // par exemple HEIC : on se fie au fichier obtenu, sinon l'envoi est refusé.
+  return { uri: a.uri, mime: /\.png$/i.test(a.uri) ? 'image/png' : 'image/jpeg' };
 }
 
 /** La photo en data URI, pour l'envoyer à la lecture de carte grise. */
