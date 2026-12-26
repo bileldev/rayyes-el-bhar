@@ -45,6 +45,13 @@ Réponds en JSON.`,
   },
 };
 
+/** La photo avec son vrai type, lu dans ses premiers octets : l'app annonce parfois « image/heic » pour un JPEG. */
+export function photoOf(body) {
+  const data = body.match(/^data:[^,]*;base64,(.*)$/s)?.[1] ?? '';
+  const type = data.startsWith('/9j/') ? 'jpeg' : data.startsWith('iVBORw0KGgo') ? 'png' : /^UklGR.{11}XRUJQ/.test(data) ? 'webp' : null;
+  return type && `data:image/${type};base64,${data}`;
+}
+
 const text = (v, max = 60) => {
   const s = typeof v === 'string' ? v.trim() : '';
   return s && !/^(null|n\/a|néant|-+)$/i.test(s) ? s.slice(0, max) : null;
@@ -163,9 +170,10 @@ export async function readCarteGrise(request, env) {
   if (!(await env.SCAN_LIMIT.limit({ key: id })).success) return json({ error: 'scan_too_many' }, 429);
 
   if (Number(request.headers.get('Content-Length')) > MAX_CHARS) return json({ error: 'photo_too_big' }, 413);
-  const image = await request.text();
-  if (image.length > MAX_CHARS) return json({ error: 'photo_too_big' }, 413);
-  if (!/^data:image\/(jpeg|png|webp);base64,/.test(image)) return json({ error: 'scan_failed' }, 400);
+  const body = await request.text();
+  if (body.length > MAX_CHARS) return json({ error: 'photo_too_big' }, 413);
+  const image = photoOf(body);
+  if (!image) return json({ error: 'photo_unreadable' }, 400);
 
   // Les anciennes versions de l'app n'envoient pas la face : c'était l'avant.
   const side = new URL(request.url).searchParams.get('side') === 'back' ? 'back' : 'front';
