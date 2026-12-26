@@ -2,6 +2,7 @@
   "expo": {
     "name": "رَيِّس الطريق",
     "slug": "rayyes-el-bhar",
+    "owner": "bilel68s-team",
     "scheme": "rayyes",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -60,6 +61,7 @@
       "policy": "appVersion"
     },
     "updates": {
+      "url": "https://u.expo.dev/89440613-65b5-4a71-8df2-d9943f4ddd4e",
       "enabled": true,
       "checkAutomatically": "ON_LOAD",
       "fallbackToCacheTimeout": 0
