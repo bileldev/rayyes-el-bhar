@@ -63,6 +63,12 @@ export async function applyUpdate() {
   else await Updates.reloadAsync();
 }
 
+/** Bouton « Mettre à jour » d'une notification : télécharge puis relance l'app, sans autre question. */
+export async function updateNow() {
+  await checkForUpdate();
+  if (state === 'ready') await applyUpdate();
+}
+
 export const useUpdateState = () => useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, () => state, () => state);
 
 /**
