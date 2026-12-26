@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { Redirect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, ErrorText, Loading, Screen, Text } from '@/components/ui';
+import { PushPrompt } from '@/components/PushPrompt';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { openNotification, useNotifications } from '@/lib/notifications';
@@ -24,6 +25,7 @@ export default function NotificationsScreen() {
 
   return (
     <Screen title={t('notif.title')} back>
+      <PushPrompt />
       {unread > 0 && <Button variant="ghost" title={t('notif.markAll')} onPress={markAll} />}
       <ErrorText error={error} />
       {loading && !data ? <Loading /> : data && data.length === 0 ? (

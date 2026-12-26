@@ -338,6 +338,7 @@ export function createDemoApi(): Api {
     },
     watchNotifications() { return () => {}; },
     async registerPushToken() {},
+    async registerWebPush() {},
     async unregisterPushToken() {},
     async rateTrip(rid, stars) {
       const s = await load(); const id = await requireMe();

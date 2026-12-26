@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
 import Constants from 'expo-constants';
 import { api } from './api';
+import { subscribeWebPush, webPushState } from './webPush';
 
 type NotificationsModule = typeof import('expo-notifications');
 
@@ -34,8 +35,20 @@ export function notificationsModule(): NotificationsModule | null {
   return mod;
 }
 
-/** Demande l'autorisation puis enregistre ce téléphone pour l'utilisateur connecté. */
+/**
+ * Demande l'autorisation puis enregistre ce téléphone pour l'utilisateur connecté.
+ * Sur le site, l'autorisation se demande avec un bouton (PushPrompt) : ici, on enregistre seulement si elle est donnée.
+ */
 export async function registerForPush(): Promise<'ok' | 'denied' | 'unavailable'> {
+  if (webPushState() === 'on') {
+    try {
+      myToken = await subscribeWebPush();
+      return 'ok';
+    } catch (e) {
+      console.warn('web push registration failed', e);
+      return 'unavailable';
+    }
+  }
   const N = notificationsModule();
   if (!N) return 'unavailable';
   try {
@@ -67,9 +80,13 @@ export async function unregisterPush() {
   if (!myToken) return;
   try { await api.unregisterPushToken(myToken); } catch { /* hors ligne */ }
   myToken = null;
-  try { await notificationsModule()?.setBadgeCountAsync(0); } catch { /* rien */ }
+  await setAppBadge(0);
 }
 
 export async function setAppBadge(n: number) {
+  if (Platform.OS === 'web') {
+    if (typeof navigator !== 'undefined') navigator.setAppBadge?.(n).catch(() => {});
+    return;
+  }
   try { await notificationsModule()?.setBadgeCountAsync(n); } catch { /* rien */ }
 }

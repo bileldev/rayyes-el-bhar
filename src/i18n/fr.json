@@ -232,7 +232,8 @@
     "scan_unreadable": "Carte grise illisible. Reprends la photo de plus près, ou remplis la fiche à la main.",
     "scan_failed": "La lecture n'a pas marché. Réessaie, ou remplis la fiche à la main.",
     "scan_quota": "La lecture automatique n'est plus disponible aujourd'hui. Remplis la fiche à la main.",
-    "scan_too_many": "Trop d'essais. Attends une minute."
+    "scan_too_many": "Trop d'essais. Attends une minute.",
+    "push_failed": "Les notifications n'ont pas pu être activées. Réessaie."
   },
   "update": {
     "ready": "Une nouvelle version de l'app est prête.",
@@ -296,5 +297,11 @@
     "partial": "Une partie seulement a été lue. Vérifie et complète la fiche.",
     "front": "1. Face avant (immatriculation)",
     "back": "2. Face arrière (charge utile)"
+  },
+  "push": {
+    "why": "Reçois une notification sur ton téléphone quand il y a du nouveau sur tes trajets, même si l'app est fermée.",
+    "enable": "Activer les notifications",
+    "install": "Pour recevoir les notifications sur ton iPhone : dans Safari, touche Partager, puis « Sur l'écran d'accueil ». Ouvre ensuite l'app depuis son icône.",
+    "denied": "Les notifications sont bloquées. Pour les recevoir, autorise-les pour Rayyes Ettrik dans les réglages du téléphone."
   }
 }

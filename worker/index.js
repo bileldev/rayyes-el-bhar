@@ -4,11 +4,13 @@
 // de téléchargement permanent : /download/rayyes-el-bhar.apk
 // Pour publier un nouvel APK : node scripts/split-apk.js chemin/vers/app.apk
 import { readCarteGrise } from './carte-grise.js';
+import { push } from './push.js';
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/api/carte-grise') return readCarteGrise(request, env);
+    if (url.pathname.startsWith('/api/push/')) return push(request, env);
     if (url.pathname === '/download/rayyes-el-bhar.apk') {
       const res = await env.ASSETS.fetch(new URL('/apk/manifest.json', url));
       if (!res.ok) return new Response('APK introuvable', { status: 404 });

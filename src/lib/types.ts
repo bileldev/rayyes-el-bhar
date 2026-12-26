@@ -252,6 +252,8 @@ export interface Api {
   /** Appelle cb dès qu'une notification arrive pour l'utilisateur connecté. Renvoie la fonction d'arrêt. */
   watchNotifications(cb: (n: AppNotification) => void): () => void;
   registerPushToken(token: string, platform: string): Promise<void>;
+  /** Site installé sur l'écran d'accueil : adresse d'envoi et clés du navigateur. */
+  registerWebPush(endpoint: string, p256dh: string, auth: string): Promise<void>;
   unregisterPushToken(token: string): Promise<void>;
   // admin
   adminPendingPayments(): Promise<(Payment & { user: Profile | null })[]>;

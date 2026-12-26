@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { api } from './api';
 import { useSession } from './session';
 import { notificationsModule, registerForPush, setAppBadge } from './push';
+import { onWebNotificationOpen } from './webPush';
 import type { AppNotification } from './types';
 
 interface NotificationsValue {
@@ -62,6 +63,9 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
     if (!userId || !profile) return;
     registerForPush();
   }, [userId, profile?.id]);
+
+  // Site : toucher une notification quand il est déjà ouvert.
+  useEffect(() => (userId ? onWebNotificationOpen(openNotification) : undefined), [userId]);
 
   // Téléphone : toucher une notification ouvre la course ; une notification reçue app ouverte rafraîchit.
   useEffect(() => {
