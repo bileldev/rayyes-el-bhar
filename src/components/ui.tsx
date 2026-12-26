@@ -49,7 +49,7 @@ export function Screen({
                 <RNText style={styles.backArrow}>{rtl ? '→' : '←'}</RNText>
               </Pressable>
             ) : (
-              <Image source={require('../../assets/brand/icone-app.png')} style={styles.headerLogo} accessibilityLabel={t('app.name')} />
+              <Image source={require('../../assets/brand/rayyes-ettrik.png')} style={styles.headerLogo} accessibilityLabel={t('app.name')} />
             )}
           </View>
           <Text weight="bold" style={styles.headerTitle} numberOfLines={1}>{title ?? t('app.name')}</Text>
