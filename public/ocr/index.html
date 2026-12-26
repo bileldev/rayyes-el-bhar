@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Lecture de carte grise</title>
+<script type="module">
+  // Page invisible, ouverte par l'app (WebView) ou par le site (iframe). Elle reçoit une photo et renvoie les champs lus.
+  const app = window.ReactNativeWebView;
+  const reply = (m) => (app ? app.postMessage(JSON.stringify(m)) : window.parent.postMessage(m, location.origin));
+  const engine = import('./engine.js');
+  // Une lecture à la fois.
+  let queue = Promise.resolve();
+  const read = ({ id, side, photo }) => {
+    queue = queue.then(async () => {
+      try { reply({ ocr: id, card: await (await engine).readCard(photo, side) }); }
+      catch (e) {
+        const known = ['scan_unreadable', 'photo_unreadable'].includes(e?.message);
+        reply({ ocr: id, error: known ? e.message : 'engine', detail: String(e?.message ?? e).slice(0, 200) });
+      }
+    });
+  };
+  window.readCardGrise = read;
+  if (!app) window.addEventListener('message', (e) => { if (e.origin === location.origin && e.source === window.parent && e.data?.photo) read(e.data); });
+  engine.then((x) => x.warmUp()).then(() => reply({ ocr: 'ready' }), (e) => reply({ ocr: 'failed', detail: String(e?.message ?? e).slice(0, 200) }));
+</script>

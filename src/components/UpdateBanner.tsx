@@ -1,17 +1,20 @@
 import React from 'react';
 import { View } from 'react-native';
+import { usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Text, useRtl } from './ui';
 import { colors } from '@/lib/theme';
-import { useAppUpdates } from '@/lib/updates';
+import { applyUpdate, useAutoUpdates, useUpdateState } from '@/lib/updates';
 
 export function UpdateBanner() {
   const { t } = useTranslation();
   const rtl = useRtl();
   const insets = useSafeAreaInsets();
-  const { updateReady, applyUpdate } = useAppUpdates();
-  if (!updateReady) return null;
+  const path = usePathname();
+  useAutoUpdates();
+  // L'écran des notifications a déjà son bouton (UpdateStatus).
+  if (useUpdateState() !== 'ready' || path === '/notifications') return null;
   return (
     <View
       accessibilityLiveRegion="polite"

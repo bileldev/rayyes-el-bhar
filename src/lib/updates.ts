@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
 import * as Updates from 'expo-updates';
 
@@ -22,17 +22,48 @@ async function webHasNewVersion() {
   }
 }
 
-async function nativeFetchUpdate() {
-  if (!Updates.isEnabled) return false;
+export type UpdateState = 'idle' | 'checking' | 'ready' | 'latest' | 'failed';
+let state: UpdateState = 'idle';
+let running: Promise<void> | null = null;
+const listeners = new Set<() => void>();
+const set = (s: UpdateState) => { state = s; listeners.forEach((f) => f()); };
+
+async function look(atLaunch: boolean) {
+  if (Platform.OS === 'web') {
+    if (!(await webHasNewVersion())) return set('latest');
+    const key = 'rayyes-reloaded-for';
+    if (atLaunch && sessionStorage.getItem(key) !== currentBuildId()) {
+      sessionStorage.setItem(key, currentBuildId());
+      window.location.reload();
+      return;
+    }
+    return set('ready');
+  }
+  if (!Updates.isEnabled) return set('latest');
   try {
-    const check = await Updates.checkForUpdateAsync();
-    if (!check.isAvailable) return false;
-    const res = await Updates.fetchUpdateAsync();
-    return res.isNew;
+    const found = (await Updates.checkForUpdateAsync()).isAvailable && (await Updates.fetchUpdateAsync()).isNew;
+    set(found ? 'ready' : 'latest');
   } catch {
-    return false;
+    set('failed'); // hors ligne, ou déjà en cours de téléchargement par le système
   }
 }
+
+/** Cherche et télécharge une nouvelle version. Une seule recherche à la fois ; « prête » le reste. */
+export function checkForUpdate(atLaunch = false): Promise<void> {
+  if (state === 'ready') return Promise.resolve();
+  if (!running) {
+    set('checking');
+    running = look(atLaunch).finally(() => { running = null; });
+  }
+  return running;
+}
+
+export async function applyUpdate() {
+  if (Platform.OS === 'web') window.location.reload();
+  else await Updates.reloadAsync();
+}
+
+export const useUpdateState = () => useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, () => state, () => state);
 
 /**
  * Mises à jour automatiques.
@@ -41,35 +72,11 @@ async function nativeFetchUpdate() {
  * - Android / iPhone (EAS Update) : la nouvelle version est téléchargée en arrière-plan,
  *   appliquée au prochain lancement, ou tout de suite avec le bouton du bandeau.
  */
-export function useAppUpdates() {
-  const [ready, setReady] = useState(false);
-
-  const check = useCallback(async (atLaunch: boolean) => {
-    if (Platform.OS === 'web') {
-      if (!(await webHasNewVersion())) return;
-      const key = 'rayyes-reloaded-for';
-      if (atLaunch && sessionStorage.getItem(key) !== currentBuildId()) {
-        sessionStorage.setItem(key, currentBuildId());
-        window.location.reload();
-        return;
-      }
-      setReady(true);
-    } else if (await nativeFetchUpdate()) {
-      setReady(true);
-    }
-  }, []);
-
+export function useAutoUpdates() {
   useEffect(() => {
-    check(true);
-    const timer = setInterval(() => check(false), CHECK_EVERY_MS);
-    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') check(false); });
+    checkForUpdate(true);
+    const timer = setInterval(() => checkForUpdate(), CHECK_EVERY_MS);
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') checkForUpdate(); });
     return () => { clearInterval(timer); sub.remove(); };
-  }, [check]);
-
-  const apply = useCallback(async () => {
-    if (Platform.OS === 'web') window.location.reload();
-    else await Updates.reloadAsync();
   }, []);
-
-  return { updateReady: ready, applyUpdate: apply };
 }

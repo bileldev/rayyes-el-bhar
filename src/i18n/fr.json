@@ -237,7 +237,11 @@
   },
   "update": {
     "ready": "Une nouvelle version de l'app est prête.",
-    "apply": "Mettre à jour"
+    "apply": "Mettre à jour",
+    "downloading": "Téléchargement de la nouvelle version…",
+    "latest": "Tu as déjà la dernière version.",
+    "failed": "La nouvelle version n'a pas pu être téléchargée.",
+    "retry": "Réessayer"
   },
   "notif": {
     "title": "Notifications",
@@ -291,12 +295,13 @@
   },
   "scan": {
     "title": "Remplir avec la carte grise",
-    "help": "Prends les deux faces en photo : tiens le téléphone dans le sens de la carte, bien à plat et bien éclairée. Un service de lecture automatique remplit la fiche ; les photos ne sont pas gardées.",
+    "help": "Prends les deux faces en photo : tiens le téléphone dans le sens de la carte, bien à plat et bien éclairée. La lecture se fait sur ton téléphone quand c'est possible, et les photos ne sont pas gardées.",
     "reading": "Lecture de la carte grise…",
     "done": "Face lue. Vérifie les champs avant d'enregistrer.",
     "partial": "Une partie seulement a été lue. Vérifie et complète la fiche.",
     "front": "1. Face avant (immatriculation)",
-    "back": "2. Face arrière (charge utile)"
+    "back": "2. Face arrière (charge utile)",
+    "preparing": "Préparation de la lecture, une seule fois (environ 25 Mo)…"
   },
   "push": {
     "why": "Reçois une notification sur ton téléphone quand il y a du nouveau sur tes trajets, même si l'app est fermée.",
