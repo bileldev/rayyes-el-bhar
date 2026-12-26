@@ -1,47 +1,65 @@
 import React, { useEffect, useState } from 'react';
-import { Image } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
+import { Image, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { PhotoButtons } from '@/components/PhotoButtons';
 import { Button, Card, Chip, ErrorText, Field, Loading, Notice, Row, Screen, Text, errMsg } from '@/components/ui';
 import { api } from '@/lib/api';
+import { toDataUri, type PickedPhoto } from '@/lib/photos';
 import { colors, radius } from '@/lib/theme';
-import { categories, type Vehicle, type VehicleType } from '@/lib/types';
+import { MAX_VEHICLE_PHOTOS, categories, vehiclePhotos, type Vehicle, type VehicleType } from '@/lib/types';
 
 export default function VehicleScreen() {
   const { t } = useTranslation();
   const [v, setV] = useState<Vehicle | null | undefined>(undefined);
   const [type, setType] = useState<VehicleType>('camionnette');
+  const [model, setModel] = useState('');
   const [cap, setCap] = useState('');
   const [plate, setPlate] = useState('');
   const [taxId, setTaxId] = useState('');
-  const [photo, setPhoto] = useState<{ uri: string; mime?: string } | null>(null); // mime présent = nouvelle photo à envoyer
+  const [photos, setPhotos] = useState<{ uri: string; mime?: string }[]>([]); // mime présent = nouvelle photo à envoyer
+  const [scan, setScan] = useState<'done' | 'partial' | null>(null);
+  const [scanning, setScanning] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     api.getMyVehicle().then((x) => {
       setV(x);
-      if (x) { setType(x.type); setCap(x.capacity_kg ? String(x.capacity_kg) : ''); setPlate(x.plate); setTaxId(x.tax_id ?? ''); if (x.photo_url) setPhoto({ uri: x.photo_url }); }
+      if (!x) return;
+      setType(x.type); setModel(x.model ?? ''); setCap(x.capacity_kg ? String(x.capacity_kg) : ''); setPlate(x.plate); setTaxId(x.tax_id ?? '');
+      setPhotos(vehiclePhotos(x).map((uri) => ({ uri })));
     }).catch((e) => { setV(null); setError(errMsg(e)); });
   }, []);
 
-  const pickPhoto = async () => {
-    setError(null);
+  // Remplit seulement ce qui a été lu : le reste garde sa valeur.
+  const readCard = async (p: PickedPhoto) => {
+    setScan(null); setScanning(true);
     try {
-      const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.5 });
-      const a = res.canceled ? null : res.assets[0];
-      if (a) setPhoto({ uri: a.uri, mime: a.mimeType ?? 'image/jpeg' });
-    } catch (e) { setError(errMsg(e)); }
+      const r = await api.scanCarteGrise(await toDataUri(p));
+      if (r.type) setType(r.type);
+      if (r.model) setModel(r.model);
+      if (r.plate) setPlate(r.plate);
+      if (r.capacity_kg) setCap(String(r.capacity_kg));
+      setScan(r.type && r.model && r.plate && r.capacity_kg ? 'done' : 'partial');
+    } finally { setScanning(false); }
   };
 
   const submit = async () => {
     const c = parseInt(cap, 10);
-    if (!photo || !plate.trim() || !taxId.trim()) { setError(t('common.required')); return; }
+    if (!photos.length || !plate.trim() || !taxId.trim()) { setError(t('vehicle.missing')); return; }
     setBusy(true); setError(null);
     try {
-      const photo_url = photo.mime ? await api.uploadVehiclePhoto(photo.uri, photo.mime) : photo.uri;
-      await api.saveMyVehicle({ type, capacity_kg: c > 0 ? c : null, plate: plate.trim(), tax_id: taxId.trim(), photo_url });
+      const urls: string[] = [];
+      for (const [i, p] of photos.entries()) {
+        const url = p.mime ? await api.uploadPhoto(p.uri, p.mime) : p.uri;
+        urls.push(url);
+        // Déjà envoyée : un nouvel essai après une coupure ne la renvoie pas.
+        if (p.mime) setPhotos((all) => all.map((x, j) => (j === i ? { uri: url } : x)));
+      }
+      await api.saveMyVehicle({
+        type, model: model.trim() || null, capacity_kg: c > 0 ? c : null, plate: plate.trim(), tax_id: taxId.trim(), photos: urls, photo_url: urls[0],
+      });
       router.replace('/home');
     } catch (e) { setError(errMsg(e)); } finally { setBusy(false); }
   };
@@ -51,18 +69,36 @@ export default function VehicleScreen() {
     <Screen title={t('vehicle.title')} back>
       {v && <Notice text={v.validated ? t('vehicle.validated') : t('vehicle.notValidated')} tone={v.validated ? 'success' : 'warning'} />}
       <Card>
+        <Text weight="bold" style={{ fontSize: 17 }}>{t('scan.title')}</Text>
+        <Text style={{ color: colors.muted }}>{t('scan.help')}</Text>
+        <PhotoButtons onPick={readCard} variant="primary" disabled={busy} />
+        {scanning && <Text accessibilityLiveRegion="polite">{t('scan.reading')}</Text>}
+        {scan && <Notice tone={scan === 'done' ? 'success' : 'warning'} text={t(scan === 'done' ? 'scan.done' : 'scan.partial')} />}
+      </Card>
+      <Card>
         <Text weight="semibold" style={{ fontSize: 14 }}>{t('vehicle.type')}</Text>
         <Row>{(v && !categories.some((c) => c === v.type) ? [...categories, v.type] : categories).map((x) => <Chip key={x} label={t(`vehicleType.${x}`)} selected={type === x} onPress={() => setType(x)} />)}</Row>
+        <Field label={t('vehicle.model')} value={model} onChangeText={setModel} maxLength={80} />
         <Field label={t('vehicle.capacity')} value={cap} onChangeText={setCap} keyboardType="number-pad" inputMode="numeric" />
-        <Field label={t('vehicle.plate')} value={plate} onChangeText={setPlate} autoCapitalize="characters" />
+        <Field label={t('vehicle.plate')} value={plate} onChangeText={setPlate} autoCapitalize="characters" style={{ writingDirection: 'ltr' }} />
         <Field label={t('vehicle.taxId')} value={taxId} onChangeText={setTaxId} autoCapitalize="characters" />
-        <Text weight="semibold" style={{ fontSize: 14 }}>{t('vehicle.photo')}</Text>
-        {photo && <Image source={{ uri: photo.uri }} style={{ width: '100%', height: 190, borderRadius: radius, backgroundColor: colors.border }} accessibilityLabel={t('vehicle.photo')} />}
-        <Button variant="secondary" title={t(photo ? 'vehicle.changePhoto' : 'vehicle.addPhoto')} onPress={pickPhoto} />
+      </Card>
+      <Card>
+        <Text weight="semibold" style={{ fontSize: 14 }}>{t('vehicle.photos', { n: photos.length, max: MAX_VEHICLE_PHOTOS })}</Text>
+        <Text style={{ color: colors.muted, fontSize: 13 }}>{t('vehicle.photosHelp')}</Text>
+        <Row>
+          {photos.map((p, i) => (
+            <View key={p.uri.slice(-60) + i} style={{ width: 140, gap: 4 }}>
+              <Image source={{ uri: p.uri }} style={{ width: 140, height: 105, borderRadius: radius, backgroundColor: colors.border }} accessibilityLabel={`${t('vehicle.photo')} ${i + 1}`} />
+              <Button variant="ghost" title={t('photo.remove')} onPress={() => setPhotos((all) => all.filter((_, j) => j !== i))} disabled={busy} />
+            </View>
+          ))}
+        </Row>
+        {photos.length < MAX_VEHICLE_PHOTOS && <PhotoButtons onPick={(p) => setPhotos((all) => [...all, p])} disabled={busy} />}
       </Card>
       {v && <Text style={{ fontSize: 13 }}>{t('vehicle.resubmitNote')}</Text>}
       <ErrorText error={error} />
-      <Button title={t('common.save')} onPress={submit} loading={busy} />
+      <Button title={t('common.save')} onPress={submit} loading={busy} disabled={scanning} />
     </Screen>
   );
 }

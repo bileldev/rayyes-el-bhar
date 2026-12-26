@@ -1,9 +1,10 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { storage } from './storage';
+import { apiUrl } from './site';
 import { deviceLabel, getDeviceId } from './device';
 import type {
   Api, AppNotification, Profile, Vehicle, Location, TransportRequest, Payment, Subscription, Settings, AdminDriver,
-  Availability, AvailabilityResult,
+  Availability, AvailabilityResult, CarteGrise,
 } from './types';
 
 // Doit rester identique à public.single_device_roles() dans la base.
@@ -107,7 +108,17 @@ export function createSupabaseApi(url: string, key: string): Api {
         await sb.from('vehicles').upsert({ driver_id: id, ...v }, { onConflict: 'driver_id' }).select().single(),
       ) as Vehicle;
     },
-    async uploadVehiclePhoto(uri, mime) {
+    async scanCarteGrise(image) {
+      const token = (await sb.auth.getSession()).data.session?.access_token;
+      if (!token) throw new Error('not_signed_in');
+      const res = await fetch(apiUrl('/api/carte-grise'), {
+        method: 'POST', body: image, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'text/plain' },
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok || !body) throw new Error(body?.error ?? 'scan_failed');
+      return body as CarteGrise;
+    },
+    async uploadPhoto(uri, mime) {
       const id = await requireUid();
       const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
       const path = `${id}/${Date.now()}.${ext}`;
@@ -133,7 +144,7 @@ export function createSupabaseApi(url: string, key: string): Api {
       check(await sb.rpc('cancel_availability', { dev: await getDeviceId(), avail: id }));
     },
     async searchAvailabilities(f) {
-      return check(await sb.rpc('search_availabilities', {
+      return check(await sb.rpc('search_transporters', {
         p_category: f.category, p_from_city: f.from_city, p_from_area: f.from_area,
         p_to_city: f.to_city, p_to_area: f.to_area, p_day: f.day, p_time: f.time,
       })) as AvailabilityResult[];

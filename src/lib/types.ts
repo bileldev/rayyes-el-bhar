@@ -18,6 +18,7 @@ export interface Profile {
   whatsapp?: string | null;
   lang: Lang;
   governorate: string | null;
+  avatar_url?: string | null;
   rating_avg: number | null;
   rating_count: number;
   created_at?: string;
@@ -30,9 +31,25 @@ export interface Vehicle {
   capacity_kg: number | null;
   plate: string;
   doc_note?: string | null;
+  /** Première photo, gardée pour les anciennes versions de l'app. */
   photo_url?: string | null;
+  photos?: string[];
+  /** Marque et modèle. */
+  model?: string | null;
   tax_id?: string | null;
   validated: boolean;
+}
+
+export const MAX_VEHICLE_PHOTOS = 6;
+export const vehiclePhotos = (v: { photos?: string[] | null; photo_url?: string | null }): string[] =>
+  v.photos?.length ? v.photos : v.photo_url ? [v.photo_url] : [];
+
+/** Ce qui a été lu sur une carte grise ; null = pas lu. */
+export interface CarteGrise {
+  plate: string | null;
+  type: Category | null;
+  model: string | null;
+  capacity_kg: number | null;
 }
 
 export interface Location {
@@ -132,6 +149,9 @@ export interface AvailabilityResult extends NewAvailability {
   rating_avg: number | null;
   rating_count: number;
   photo_url: string | null;
+  avatar_url: string | null;
+  photos: string[];
+  model: string | null;
   contacted: boolean;
   my_stars: number | null;
 }
@@ -184,16 +204,18 @@ export interface Api {
   isCurrentDevice(): Promise<boolean>;
   // profile
   getMyProfile(): Promise<Profile | null>;
-  saveMyProfile(p: Pick<Profile, 'role' | 'full_name' | 'phone' | 'whatsapp' | 'lang' | 'governorate'>): Promise<Profile>;
+  saveMyProfile(p: Pick<Profile, 'role' | 'full_name' | 'phone' | 'whatsapp' | 'lang' | 'governorate' | 'avatar_url'>): Promise<Profile>;
   getProfile(id: string): Promise<Profile | null>;
   // reference data
   listLocations(): Promise<Location[]>;
   getSettings(): Promise<Settings>;
   // driver
   getMyVehicle(): Promise<Vehicle | null>;
-  saveMyVehicle(v: Pick<Vehicle, 'type' | 'capacity_kg' | 'plate' | 'photo_url' | 'tax_id'>): Promise<Vehicle>;
-  /** Envoie la photo du camion et renvoie son adresse. */
-  uploadVehiclePhoto(uri: string, mime: string): Promise<string>;
+  saveMyVehicle(v: Pick<Vehicle, 'type' | 'capacity_kg' | 'plate' | 'photo_url' | 'photos' | 'model' | 'tax_id'>): Promise<Vehicle>;
+  /** Lit une carte grise (photo en data URI) pour remplir la fiche du véhicule. */
+  scanCarteGrise(image: string): Promise<CarteGrise>;
+  /** Envoie une photo (véhicule ou profil) et renvoie son adresse. */
+  uploadPhoto(uri: string, mime: string): Promise<string>;
   getMySubscription(): Promise<Subscription | null>;
   searchOpenRequests(f: RequestFilters): Promise<TransportRequest[]>;
   listMyTrips(): Promise<TransportRequest[]>;

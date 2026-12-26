@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { Avatar } from '@/components/Avatar';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Button, Card, ErrorText, Loading, Notice, Route, Screen, StatusBadge, Text, callPhone, errMsg } from '@/components/ui';
+import { Button, Card, ErrorText, Loading, Notice, Route, Row, Screen, StatusBadge, Text, callPhone, errMsg } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { useNotifications } from '@/lib/notifications';
@@ -79,7 +80,10 @@ export default function RequestDetail() {
       {other && (
         <Card>
           <Text style={{ color: colors.muted, fontSize: 13 }}>{isPatron ? t('request.driver') : t('request.patron')}</Text>
-          <Text weight="bold" style={{ fontSize: 17 }}>{other.full_name}</Text>
+          <Row style={{ alignItems: 'center' }}>
+            <Avatar uri={other.avatar_url} name={other.full_name} />
+            <Text weight="bold" style={{ fontSize: 17 }}>{other.full_name}</Text>
+          </Row>
           <Text>{other.phone}{other.rating_avg ? `  ·  ★ ${other.rating_avg}` : ''}</Text>
           <Button variant="secondary" title={`${t('request.call')} ${other.phone}`} onPress={() => callPhone(other.phone)} />
         </Card>

@@ -127,8 +127,10 @@
     "resubmitNote": "Toute modification repasse en validation.",
     "taxId": "Matricule fiscale",
     "photo": "Photo du camion",
-    "addPhoto": "Ajouter une photo",
-    "changePhoto": "Changer la photo"
+    "model": "Marque et modèle (facultatif)",
+    "photos": "Photos du véhicule ({{n}}/{{max}})",
+    "photosHelp": "La première photo est celle que les clients voient en premier.",
+    "missing": "Ajoute au moins une photo, l'immatriculation et la matricule fiscale."
   },
   "request": {
     "title": "Détail de la course",
@@ -205,7 +207,10 @@
     "language": "Langue",
     "role": "Rôle",
     "rating": "Note : {{avg}} / 5 ({{n}} avis)",
-    "noRating": "Pas encore noté"
+    "noRating": "Pas encore noté",
+    "edit": "Modifier mon profil",
+    "photo": "Photo de profil",
+    "badPhone": "Numéro de téléphone ou WhatsApp incorrect."
   },
   "errors": {
     "subscription_required": "Abonnement actif et véhicule validé requis.",
@@ -220,7 +225,14 @@
     "past_date": "Cette date est déjà passée.",
     "contact_first": "Contacte d'abord le transporteur.",
     "not_found": "Introuvable.",
-    "update_too_soon": "Une notification a déjà été envoyée il y a moins de 10 minutes."
+    "update_too_soon": "Une notification a déjà été envoyée il y a moins de 10 minutes.",
+    "camera_denied": "Autorise l'appareil photo dans les réglages du téléphone, ou choisis une photo dans la galerie.",
+    "photo_unreadable": "Cette photo ne s'ouvre pas. Essaie avec une autre.",
+    "photo_too_big": "Photo trop lourde. Essaie avec une autre.",
+    "scan_unreadable": "Carte grise illisible. Reprends la photo de plus près, ou remplis la fiche à la main.",
+    "scan_failed": "La lecture n'a pas marché. Réessaie, ou remplis la fiche à la main.",
+    "scan_quota": "La lecture automatique n'est plus disponible aujourd'hui. Remplis la fiche à la main.",
+    "scan_too_many": "Trop d'essais. Attends une minute."
   },
   "update": {
     "ready": "Une nouvelle version de l'app est prête.",
@@ -270,5 +282,17 @@
       "paying": "Paiement en cours de validation",
       "past": "Date passée"
     }
+  },
+  "photo": {
+    "take": "Photographier",
+    "choose": "Galerie",
+    "remove": "Supprimer"
+  },
+  "scan": {
+    "title": "Remplir avec la carte grise",
+    "help": "Prends la carte grise en photo, bien à plat et bien éclairée. Un service de lecture automatique remplit la fiche ; la photo n'est pas gardée.",
+    "reading": "Lecture de la carte grise…",
+    "done": "Fiche remplie. Vérifie chaque champ avant d'enregistrer.",
+    "partial": "Une partie seulement a été lue. Vérifie et complète la fiche."
   }
 }
