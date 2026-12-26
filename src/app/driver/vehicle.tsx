@@ -3,6 +3,7 @@ import { Image, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { CardReader } from '@/components/CardReader';
+import { NewAppNotice } from '@/components/NewAppNotice';
 import { PhotoButtons } from '@/components/PhotoButtons';
 import { Button, Card, Chip, ErrorText, Field, Loading, Notice, Row, Screen, Text, errMsg } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -91,6 +92,7 @@ export default function VehicleScreen() {
       <Card>
         <Text weight="bold" style={{ fontSize: 17 }}>{t('scan.title')}</Text>
         <Text style={{ color: colors.muted }}>{t('scan.help')}</Text>
+        <NewAppNotice />
         {(['front', 'back'] as const).map((side) => (
           <View key={side} style={{ gap: 8 }}>
             <Text weight="semibold">{t(`scan.${side}`)}</Text>

@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Notice } from './ui';
+import { NewAppNotice, useNeedsNewApp } from './NewAppNotice';
 import { applyUpdate, checkForUpdate, useUpdateState } from '@/lib/updates';
 
 /**
@@ -11,6 +12,7 @@ import { applyUpdate, checkForUpdate, useUpdateState } from '@/lib/updates';
 export function UpdateStatus({ announced }: { announced: boolean }) {
   const { t } = useTranslation();
   const state = useUpdateState();
+  const needsNewApp = useNeedsNewApp();
   useEffect(() => { checkForUpdate(); }, []);
   if (state === 'ready') {
     return (
@@ -19,6 +21,7 @@ export function UpdateStatus({ announced }: { announced: boolean }) {
       </Notice>
     );
   }
+  if (needsNewApp) return <NewAppNotice />;
   if (!announced || state === 'idle') return null;
   if (state === 'checking') return <Notice text={t('update.downloading')} />;
   if (state === 'latest') return <Notice tone="success" text={t('update.latest')} />;
