@@ -1,7 +1,8 @@
 // Lecture d'une carte grise : POST /api/carte-grise?side=front|back
 // Corps : la photo d'une face en data URI (text/plain). En-tête : le jeton de connexion de l'app.
 // La photo est lue par un modèle de Workers AI (quota gratuit par jour), jamais enregistrée.
-// Le nom, la CIN et l'adresse du propriétaire ne sont ni demandés ni renvoyés.
+// Le nom et l'adresse du propriétaire ne sont pas demandés. Le numéro « CIN (ou MF) » est lu, mais
+// seule une matricule fiscale est renvoyée, jamais une CIN.
 //
 // La carte tunisienne a deux faces :
 // - avant : immatriculation, constructeur, type commercial, genre, « CIN (ou MF) » ;
@@ -15,18 +16,20 @@ const askFor = (...names) => ({
   required: names,
 });
 const rules = `Recopie exactement ce qui est imprimé, en français ou en arabe. Mets null si l'information est absente ou illisible, ne devine jamais.
-Ne donne ni le nom, ni la CIN, ni l'adresse du propriétaire.`;
+Ne donne ni le nom ni l'adresse du propriétaire.`;
+// Pas d'exemple de valeur dans la face avant : quand il lit mal, le modèle recopie l'exemple.
 const sides = {
   front: {
-    schema: askFor('immatriculation', 'constructeur', 'type_commercial', 'type_constructeur', 'genre', 'matricule_fiscale'),
+    schema: askFor('immatriculation', 'constructeur', 'type_commercial', 'type_constructeur', 'cin_ou_mf', 'genre_arabe', 'genre_francais'),
     prompt: `Voici la face avant d'une carte grise tunisienne (شهادة تسجيل).
 ${rules}
-- immatriculation : en haut de la carte, deux nombres séparés par « تونس », de gauche à droite, sous la forme « 123 TUN 4567 »
+- immatriculation : sur le bord gauche, écrite de bas en haut : la série (3 chiffres au plus), « تونس », puis le numéro (4 chiffres au plus). Donne-la sous la forme série TUN numéro
 - constructeur (الصانع) : la marque
-- type_commercial (النوع التجاري) : le modèle. Cette case est souvent vide : mets alors null
+- type_commercial (النوع التجاري) : le modèle, écrit juste à côté de ce libellé. Cette case est souvent vide : mets alors null
 - type_constructeur (نوع الصنع) : le code du constructeur
-- genre (الصنف) : en arabe comme sur la carte, par exemple « شاحنة خفيفة », « شاحنة », « جرار », « سيارة خاصة »
-- matricule_fiscale : le numéro à côté de « CIN (ou MF) », seulement s'il contient une lettre, comme « 1234567A ». S'il n'a que des chiffres, c'est une CIN : mets null
+- cin_ou_mf : le numéro écrit à gauche de « CIN (ou MF) », avec sa lettre s'il en a une
+- genre_arabe (الصنف) : les mots arabes écrits à gauche de « Genre », tels quels
+- genre_francais : la traduction en français de ces mots
 Réponds en JSON.`,
   },
   back: {
@@ -54,6 +57,7 @@ export function normalizePlate(raw) {
   const m = s.match(/(\d{1,4})\s*(?:تونس|TUNISIE|TUNIS|TUN|TU)\s*(\d{1,4})/i);
   if (!m) return s.toUpperCase();
   const [a, b] = m[1].length > 3 ? [m[2], m[1]] : [m[1], m[2]];
+  if (a.length > 3) return null; // deux nombres de 4 chiffres : mal lu
   return `${a} TUN ${b}`;
 }
 
@@ -76,23 +80,31 @@ export function categoryOf(genre, body) {
   const s = `${genre ?? ''} ${body ?? ''}`.toLowerCase().replace(/[\u0640\u064b-\u0652]/g, '').replace(/\s+/g, ' ');
   if (/frigo|isotherm|مبرد|تبريد/.test(s)) return 'frigo';
   if (/tracteur\s*(routier|rout)|semi|مجرور|جرار/.test(s)) return 'semi';
-  if (/camionnette|fourgon|camion l[ée]ger|خفيف/.test(s)) return 'camionnette';
-  if (/camion|شاحنة/.test(s)) return 'poids_lourd';
+  if (/camionnette|fourgon|(camion|v[ée]hicule utilitaire|utilitaire) l[ée]ger|خفيف/.test(s)) return 'camionnette';
+  if (/camion|poids lourd|شاحنة/.test(s)) return 'poids_lourd';
   if (/particuli|tourisme|سيارة/.test(s)) return 'tourisme';
   return null;
 }
 
+/** Le genre n'est gardé que si le texte arabe et sa traduction disent la même chose. */
+function typeOf(r) {
+  const type = categoryOf(text(r?.genre_arabe));
+  return type && type === categoryOf(text(r?.genre_francais)) ? type : null;
+}
+
 export function readFront(r) {
   const code = text(r?.type_constructeur);
-  const name = text(r?.type_commercial);
+  // Case vide : le modèle prend parfois le libellé ou la date d'à côté.
+  const label = /DPMC|\bCIN\b|\bMF\b|genre|couleur|constructeur|commercial|s[ée]rie|\d{4}[/-]\d{2}/i;
+  const name = label.test(r?.type_commercial ?? '') ? null : text(r?.type_commercial);
   const brand = text(r?.constructeur);
   return {
     plate: normalizePlate(r?.immatriculation),
-    type: categoryOf(text(r?.genre)),
+    type: typeOf(r),
     // Le code du constructeur (« FCCG1 ») ne dit rien aux clients : on garde la marque seule.
     model: [brand, name !== code ? name : null].filter(Boolean).join(' ').slice(0, 80) || null,
     capacity_kg: null,
-    tax_id: taxIdOf(r?.matricule_fiscale),
+    tax_id: taxIdOf(r?.cin_ou_mf),
   };
 }
 
