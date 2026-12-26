@@ -1,7 +1,7 @@
 {
   "cli": { "appVersionSource": "remote" },
   "build": {
-    "preview": { "android": { "buildType": "apk" }, "channel": "production", "distribution": "internal" },
+    "preview": { "android": { "buildType": "apk" }, "channel": "production", "distribution": "internal", "autoIncrement": true },
     "production": { "channel": "production", "autoIncrement": true }
   },
   "submit": { "production": {} }
