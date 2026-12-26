@@ -8,7 +8,7 @@ import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { useNotifications } from '@/lib/notifications';
 import { useLoad } from '@/lib/useAsync';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, ltr } from '@/lib/format';
 import { colors } from '@/lib/theme';
 import type { RequestStatus } from '@/lib/types';
 
@@ -84,8 +84,8 @@ export default function RequestDetail() {
             <Avatar uri={other.avatar_url} name={other.full_name} />
             <Text weight="bold" style={{ fontSize: 17 }}>{other.full_name}</Text>
           </Row>
-          <Text>{other.phone}{other.rating_avg ? `  ·  ★ ${other.rating_avg}` : ''}</Text>
-          <Button variant="secondary" title={`${t('request.call')} ${other.phone}`} onPress={() => callPhone(other.phone)} />
+          <Text>{ltr(other.phone)}{other.rating_avg ? `  ·  ★ ${other.rating_avg}` : ''}</Text>
+          <Button variant="secondary" title={`${t('request.call')} ${ltr(other.phone)}`} onPress={() => callPhone(other.phone)} />
         </Card>
       )}
 

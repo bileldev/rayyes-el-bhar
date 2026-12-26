@@ -1,5 +1,8 @@
 import type { Lang, Location } from './types';
 
+/** Numéro, immatriculation ou modèle : toujours lu de gauche à droite, même dans une phrase en arabe. */
+export const ltr = (s: string) => `\u2066${s}\u2069`;
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 // Chiffres occidentaux dans les deux langues, comme prévu dans le plan.

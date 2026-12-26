@@ -9,7 +9,7 @@ import { ProfileLink } from '@/components/HeaderLinks';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { useLoad } from '@/lib/useAsync';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, ltr } from '@/lib/format';
 import { colors } from '@/lib/theme';
 import { vehiclePhotos } from '@/lib/types';
 
@@ -77,7 +77,7 @@ export default function Admin() {
         ? <Text style={{ color: colors.muted, textAlign: 'center' }}>{t('admin.noPayments')}</Text>
         : data.items.map((p) => (
           <Card key={p.id}>
-            <Text weight="bold">{p.user?.full_name ?? '—'} · {p.user?.phone ?? ''}</Text>
+            <Text weight="bold">{p.user?.full_name ?? '—'} · {ltr(p.user?.phone ?? '')}</Text>
             <Text>{t(p.kind === 'subscription' ? 'pay.subscription' : p.kind === 'availability' ? 'pay.availabilityFee' : 'pay.requestFee')} · {t('common.dt', { n: p.amount })}</Text>
             <Text style={{ color: colors.muted }}>{t(`pay.${p.method}`)} · {p.reference} · {formatDateTime(p.created_at)}</Text>
             <Row>
@@ -91,8 +91,8 @@ export default function Admin() {
         ? <Text style={{ color: colors.muted, textAlign: 'center' }}>{t('admin.noDrivers')}</Text>
         : data.items.map(({ profile: d, vehicle: v }) => (
           <Card key={v.id}>
-            <Row style={{ alignItems: 'center' }}><Avatar uri={d.avatar_url} name={d.full_name} size={44} /><Text weight="bold">{d.full_name} · {d.phone}</Text></Row>
-            <Text>{t(`vehicleType.${v.type}`)}{v.model ? ` · ${v.model}` : ''}{v.capacity_kg ? ` · ${t('common.kg', { n: v.capacity_kg })}` : ''} · {'\u2066' + v.plate + '\u2069'}</Text>
+            <Row style={{ alignItems: 'center' }}><Avatar uri={d.avatar_url} name={d.full_name} size={44} /><Text weight="bold">{d.full_name} · {ltr(d.phone)}</Text></Row>
+            <Text>{t(`vehicleType.${v.type}`)}{v.model ? ` · ${ltr(v.model)}` : ''}{v.capacity_kg ? ` · ${t('common.kg', { n: v.capacity_kg })}` : ''} · {ltr(v.plate)}</Text>
             {v.tax_id ? <Text>{t('vehicle.taxId')} : {v.tax_id}</Text> : null}
             <PhotoStrip photos={vehiclePhotos(v)} />
             {v.doc_note ? <Text style={{ color: colors.muted }}>{v.doc_note}</Text> : null}

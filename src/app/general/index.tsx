@@ -10,7 +10,7 @@ import { Stars } from '@/components/Stars';
 import { api } from '@/lib/api';
 import { placeName } from '@/lib/cities';
 import { whatsappUrl } from '@/lib/contact';
-import { formatDate, isDate, isTime, todayISO } from '@/lib/format';
+import { formatDate, ltr, isDate, isTime, todayISO } from '@/lib/format';
 import { useSession } from '@/lib/session';
 import { colors } from '@/lib/theme';
 import { categories, vehiclePhotos, type AvailabilityResult, type Category, type Lang } from '@/lib/types';
@@ -99,7 +99,7 @@ function Result({ r }: { r: AvailabilityResult }) {
         <Avatar uri={r.avatar_url} name={r.full_name} size={64} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text weight="bold" style={{ fontSize: 17 }}>{r.full_name}</Text>
-          <Text style={{ color: colors.muted }}>{t(`vehicleType.${r.category}`)}{r.model ? ` · ${r.model}` : ''}</Text>
+          <Text style={{ color: colors.muted }}>{t(`vehicleType.${r.category}`)}{r.model ? ` · ${ltr(r.model)}` : ''}</Text>
           <Text weight="semibold" style={{ color: r.rating_avg ? colors.warning : colors.muted }}>
             {r.rating_avg ? `★ ${r.rating_avg} (${r.rating_count})` : t('profile.noRating')}
           </Text>
