@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { Image, View } from 'react-native';
+import { View } from 'react-native';
 import { Redirect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { Avatar } from '@/components/Avatar';
+import { PhotoStrip } from '@/components/PhotoStrip';
 import { Button, Card, Chip, ErrorText, Loading, Notice, Row, Screen, Text, errMsg } from '@/components/ui';
 import { ProfileLink } from '@/components/HeaderLinks';
 import { api } from '@/lib/api';
@@ -9,6 +11,7 @@ import { useSession } from '@/lib/session';
 import { useLoad } from '@/lib/useAsync';
 import { formatDateTime } from '@/lib/format';
 import { colors } from '@/lib/theme';
+import { vehiclePhotos } from '@/lib/types';
 
 // Notification « Nouvelle version disponible », envoyée après une confirmation.
 function AnnounceUpdate() {
@@ -88,10 +91,10 @@ export default function Admin() {
         ? <Text style={{ color: colors.muted, textAlign: 'center' }}>{t('admin.noDrivers')}</Text>
         : data.items.map(({ profile: d, vehicle: v }) => (
           <Card key={v.id}>
-            <Text weight="bold">{d.full_name} · {d.phone}</Text>
-            <Text>{t(`vehicleType.${v.type}`)}{v.capacity_kg ? ` · ${t('common.kg', { n: v.capacity_kg })}` : ''} · {v.plate}</Text>
+            <Row style={{ alignItems: 'center' }}><Avatar uri={d.avatar_url} name={d.full_name} size={44} /><Text weight="bold">{d.full_name} · {d.phone}</Text></Row>
+            <Text>{t(`vehicleType.${v.type}`)}{v.model ? ` · ${v.model}` : ''}{v.capacity_kg ? ` · ${t('common.kg', { n: v.capacity_kg })}` : ''} · {'\u2066' + v.plate + '\u2069'}</Text>
             {v.tax_id ? <Text>{t('vehicle.taxId')} : {v.tax_id}</Text> : null}
-            {v.photo_url ? <Image source={{ uri: v.photo_url }} style={{ width: '100%', height: 190, borderRadius: 14, backgroundColor: colors.border }} accessibilityLabel={t('vehicle.photo')} /> : null}
+            <PhotoStrip photos={vehiclePhotos(v)} />
             {v.doc_note ? <Text style={{ color: colors.muted }}>{v.doc_note}</Text> : null}
             <Text weight="semibold" style={{ color: v.validated ? colors.success : colors.warning }}>{v.validated ? t('vehicle.validated') : t('vehicle.notValidated')}</Text>
             <Button variant={v.validated ? 'ghost' : 'primary'} title={v.validated ? t('admin.unvalidate') : t('admin.validate')} onPress={() => act(v.id, () => api.adminValidateVehicle(v.id, !v.validated))} loading={busyId === v.id} />

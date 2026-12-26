@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { Image, Linking, View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { Redirect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, Chip, ErrorText, Field, Route, Row, Screen, Text, callPhone, errMsg } from '@/components/ui';
+import { Avatar } from '@/components/Avatar';
+import { PhotoStrip } from '@/components/PhotoStrip';
 import { CityArea } from '@/components/CityArea';
 import { Stars } from '@/components/Stars';
 import { api } from '@/lib/api';
@@ -10,8 +12,8 @@ import { placeName } from '@/lib/cities';
 import { whatsappUrl } from '@/lib/contact';
 import { formatDate, isDate, isTime, todayISO } from '@/lib/format';
 import { useSession } from '@/lib/session';
-import { colors, radius } from '@/lib/theme';
-import { categories, type AvailabilityResult, type Category, type Lang } from '@/lib/types';
+import { colors } from '@/lib/theme';
+import { categories, vehiclePhotos, type AvailabilityResult, type Category, type Lang } from '@/lib/types';
 
 // Client : cherche un transporteur, puis l'appelle ou lui écrit sur WhatsApp.
 export default function FindTransporter() {
@@ -94,15 +96,16 @@ function Result({ r }: { r: AvailabilityResult }) {
   return (
     <Card>
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        {r.photo_url && <Image source={{ uri: r.photo_url }} style={{ width: 92, height: 92, borderRadius: radius, backgroundColor: colors.border }} accessibilityLabel={t('vehicle.photo')} />}
+        <Avatar uri={r.avatar_url} name={r.full_name} size={64} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text weight="bold" style={{ fontSize: 17 }}>{r.full_name}</Text>
-          <Text style={{ color: colors.muted }}>{t(`vehicleType.${r.category}`)}</Text>
+          <Text style={{ color: colors.muted }}>{t(`vehicleType.${r.category}`)}{r.model ? ` · ${r.model}` : ''}</Text>
           <Text weight="semibold" style={{ color: r.rating_avg ? colors.warning : colors.muted }}>
             {r.rating_avg ? `★ ${r.rating_avg} (${r.rating_count})` : t('profile.noRating')}
           </Text>
         </View>
       </View>
+      <PhotoStrip photos={vehiclePhotos(r)} height={150} />
       <Route from={placeName(r.from_city, r.from_area, lang)} to={placeName(r.to_city, r.to_area, lang)} bold />
       <Text style={{ color: colors.muted }}>{formatDate(r.day + 'T12:00:00')}{r.leave_at ? ` · ${r.leave_at.slice(0, 5)}` : ''}</Text>
       {r.notes && <Text>{r.notes}</Text>}

@@ -146,7 +146,7 @@ export function createDemoApi(): Api {
     async claimDevice() {},
     async isCurrentDevice() { return true; },
 
-    async getMyProfile() { const s = await load(); return profileOf(s, s.session); },
+    async getMyProfile() { const s = await load(); const p = profileOf(s, s.session); return p && { ...p }; },
     async saveMyProfile(p) {
       const s = await load(); const id = await requireMe();
       const existing = profileOf(s, id);
@@ -177,7 +177,8 @@ export function createDemoApi(): Api {
       else { veh = { id: uuid(), driver_id: id, validated: false, ...v }; s.vehicles.push(veh); }
       await save(); return veh;
     },
-    async uploadVehiclePhoto(uri) { return uri; },
+    async scanCarteGrise() { return { plate: '185 TUN 4321', type: 'camionnette', model: 'ISUZU NPR', capacity_kg: 3850 }; },
+    async uploadPhoto(uri) { return uri; },
 
     async listMyAvailabilities() {
       const s = await load(); const id = await requireMe();
@@ -215,6 +216,9 @@ export function createDemoApi(): Api {
           return {
             ...a, full_name: p.full_name, phone: p.phone, whatsapp: p.whatsapp ?? null, rating_avg: p.rating_avg, rating_count: p.rating_count,
             photo_url: s.vehicles.find((v) => v.driver_id === a.driver_id)?.photo_url ?? null,
+            avatar_url: p.avatar_url ?? null,
+            photos: s.vehicles.find((v) => v.driver_id === a.driver_id)?.photos ?? [],
+            model: s.vehicles.find((v) => v.driver_id === a.driver_id)?.model ?? null,
             contacted: !!s.contacts?.includes(`${id}|${a.driver_id}`),
             my_stars: s.reviews?.find((r) => r.author_id === id && r.driver_id === a.driver_id)?.stars ?? null,
           };
