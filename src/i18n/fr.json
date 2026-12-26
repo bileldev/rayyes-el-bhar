@@ -241,7 +241,9 @@
     "downloading": "Téléchargement de la nouvelle version…",
     "latest": "Tu as déjà la dernière version.",
     "failed": "La nouvelle version n'a pas pu être téléchargée.",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "newApp": "Une nouvelle app Android est disponible. Elle lit la carte grise sur ton téléphone, sans limite. Installe-la par-dessus celle-ci, sans la supprimer.",
+    "newAppGet": "Télécharger la nouvelle app"
   },
   "notif": {
     "title": "Notifications",

@@ -75,6 +75,16 @@ export async function registerForPush(): Promise<'ok' | 'denied' | 'unavailable'
   }
 }
 
+/** Bouton de la notification « Nouvelle version disponible » (même nom dans la migration 0011 et public/sw.js). */
+export const UPDATE_ACTION = 'update';
+export async function setUpdateButton(title: string) {
+  try {
+    await notificationsModule()?.setNotificationCategoryAsync('app_update', [
+      { identifier: UPDATE_ACTION, buttonTitle: title, options: { opensAppToForeground: true } },
+    ]);
+  } catch { /* la notification arrive quand même, sans bouton */ }
+}
+
 /** À la déconnexion : ce téléphone ne reçoit plus les notifications de ce compte. */
 export async function unregisterPush() {
   if (!myToken) return;

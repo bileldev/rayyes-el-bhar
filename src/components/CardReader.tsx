@@ -1,12 +1,12 @@
 import React, { useImperativeHandle, useRef, useState } from 'react';
-import { TurboModuleRegistry, View } from 'react-native';
+import { View } from 'react-native';
 import type { WebView as WebViewType, WebViewProps } from 'react-native-webview';
 import { CardBridge, type CardReaderHandle, type CardReaderProps } from '@/lib/cardReader';
 import { SITE_URL } from '@/lib/site';
+import { hasWebView } from '@/lib/webview';
 
-// Les APK d'avant n'ont pas WebView, mais reçoivent quand même ce code par mise à jour :
-// le charger sans vérifier arrêterait l'app. Elles gardent la lecture en ligne.
-const WebView: React.ComponentType<WebViewProps & { ref?: React.Ref<WebViewType> }> | null = TurboModuleRegistry.get('RNCWebViewModule')
+// Le charger sans vérifier arrêterait les anciennes apps. Elles gardent la lecture en ligne.
+const WebView: React.ComponentType<WebViewProps & { ref?: React.Ref<WebViewType> }> | null = hasWebView
   ? (require('react-native-webview') as typeof import('react-native-webview')).WebView
   : null;
 

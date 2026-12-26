@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Notice, Screen } from '@/components/ui';
 import { SectionCard } from '@/components/SectionCard';
 import { ProfileLink } from '@/components/HeaderLinks';
+import { NewAppNotice } from '@/components/NewAppNotice';
 import { PushPrompt } from '@/components/PushPrompt';
 import { api } from '@/lib/api';
 import { isFreePeriod } from '@/lib/access';
@@ -21,6 +22,7 @@ export default function Home() {
   return (
     <Screen right={<ProfileLink />}>
       {settings && isFreePeriod(settings) && <Notice tone="success" text={t('home.free', { date: formatDate(settings.free_until + 'T12:00:00') })} />}
+      <NewAppNotice />
       <SectionCard section="general" desc={t(`section.general${r}`)} onPress={() => router.push(driver ? '/general/mine' : '/general')} />
       <SectionCard section="fishing" desc={t(`section.fishing${r}`)} onPress={() => router.push(driver ? '/driver' : '/patron')} />
       <PushPrompt onlyAsk />

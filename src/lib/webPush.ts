@@ -43,10 +43,10 @@ export async function subscribeWebPush(): Promise<string> {
 export const askWebPush = () => Notification.requestPermission();
 
 /** Toucher une notification quand le site est déjà ouvert. */
-export function onWebNotificationOpen(cb: (n: { id: string; request_id: string | null }) => void) {
+export function onWebNotificationOpen(cb: (n: { id: string; request_id: string | null }, action?: string) => void) {
   if (Platform.OS !== 'web' || typeof navigator === 'undefined' || !navigator.serviceWorker) return () => {};
   const f = (e: MessageEvent) => {
-    if (e.data?.type === 'open-notification' && e.data.notification_id) cb({ id: e.data.notification_id, request_id: e.data.request_id ?? null });
+    if (e.data?.type === 'open-notification' && e.data.notification_id) cb({ id: e.data.notification_id, request_id: e.data.request_id ?? null }, e.data.action);
   };
   navigator.serviceWorker.addEventListener('message', f);
   return () => navigator.serviceWorker.removeEventListener('message', f);

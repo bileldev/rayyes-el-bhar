@@ -1,11 +1,14 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { api } from './api';
 import { useSession } from './session';
-import { notificationsModule, registerForPush, setAppBadge } from './push';
+import { notificationsModule, registerForPush, setAppBadge, setUpdateButton, UPDATE_ACTION } from './push';
+import { updateNow } from './updates';
 import { onWebNotificationOpen } from './webPush';
 import type { AppNotification } from './types';
+import type { NotificationResponse } from 'expo-notifications';
 
 interface NotificationsValue {
   unread: number;
@@ -19,13 +22,16 @@ interface NotificationsValue {
 
 const Ctx = createContext<NotificationsValue | null>(null);
 
-export function openNotification(n: Pick<AppNotification, 'id' | 'request_id'>) {
+/** action : bouton touché sur la notification du téléphone, s'il y en a un. */
+export function openNotification(n: Pick<AppNotification, 'id' | 'request_id'>, action?: string) {
   api.markNotificationsRead([n.id]).catch(() => {});
   router.push(n.request_id ? `/request/${n.request_id}` : '/notifications');
+  if (action === UPDATE_ACTION) updateNow();
 }
 
 export function NotificationsProvider({ children }: { children: React.ReactNode }) {
   const { userId, profile } = useSession();
+  const { t, i18n } = useTranslation();
   const [unread, setUnread] = useState(0);
   const [toast, setToast] = useState<AppNotification | null>(null);
   const [tick, setTick] = useState(0);
@@ -64,6 +70,9 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
     registerForPush();
   }, [userId, profile?.id]);
 
+  // Le bouton est écrit dans la langue de l'app.
+  useEffect(() => { setUpdateButton(t('update.apply')); }, [t, i18n.language]);
+
   // Site : toucher une notification quand il est déjà ouvert.
   useEffect(() => (userId ? onWebNotificationOpen(openNotification) : undefined), [userId]);
 
@@ -71,19 +80,20 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
   useEffect(() => {
     const N = notificationsModule();
     if (!N) return;
-    const go = (data: Record<string, unknown> | undefined) => {
+    const go = (r: NotificationResponse) => {
+      const data = r.notification.request.content.data as Record<string, unknown> | undefined;
       const id = typeof data?.notification_id === 'string' ? data.notification_id : null;
       const req = typeof data?.request_id === 'string' ? data.request_id : null;
-      if (id) openNotification({ id, request_id: req });
+      if (id) openNotification({ id, request_id: req }, r.actionIdentifier);
     };
     const last = N.getLastNotificationResponse();
     // App ouverte en touchant une notification : on attend que la navigation soit prête.
     let coldStart: ReturnType<typeof setTimeout> | undefined;
     if (last && userId) {
       N.clearLastNotificationResponse();
-      coldStart = setTimeout(() => go(last.notification.request.content.data as Record<string, unknown>), 800);
+      coldStart = setTimeout(() => go(last), 800);
     }
-    const resp = N.addNotificationResponseReceivedListener((r) => go(r.notification.request.content.data as Record<string, unknown>));
+    const resp = N.addNotificationResponseReceivedListener(go);
     const recv = N.addNotificationReceivedListener((n) => {
       const d = n.request.content.data as Record<string, unknown> | undefined;
       onNew({

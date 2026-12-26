@@ -39,7 +39,7 @@
 </header>
 <main>
   <div class="card">
-    <a class="btn" href="/download/rayyes-el-bhar.apk" download>
+    <a class="btn" id="get" href="/download/rayyes-el-bhar.apk" download>
       📱 حمّل التطبيق لأندرويد
       <small>Télécharger l'application Android</small>
     </a>
@@ -50,7 +50,7 @@
     <h2>كيفاش تركّب التطبيق؟</h2>
     <ol>
       <li>اضغط على الزرّ الفوق باش تحمّل الملف.</li>
-      <li>كي يكمل التحميل، حلّ الملف <bdi dir="ltr"><b>rayyes-el-bhar.apk</b></bdi>.</li>
+      <li>كي يكمل التحميل، حلّ الملف الجديد <bdi dir="ltr"><b class="file">rayyes-ettrik.apk</b></bdi>، موش ملف قديم من قبل.</li>
       <li>كان التليفون طلب، اسمح بتركيب التطبيقات من «مصادر غير معروفة» للمتصفّح.</li>
       <li>اضغط «تثبيت». التطبيق يتحدّث وحدو من بعد.</li>
     </ol>
@@ -60,7 +60,7 @@
     <h2>Comment installer l'application ?</h2>
     <ol>
       <li>Appuyez sur le bouton ci-dessus pour télécharger le fichier.</li>
-      <li>Une fois le téléchargement terminé, ouvrez <b>rayyes-el-bhar.apk</b>.</li>
+      <li>Une fois le téléchargement terminé, ouvrez le nouveau fichier <b class="file">rayyes-ettrik.apk</b>, pas un ancien.</li>
       <li>Si le téléphone le demande, autorisez l'installation d'applications « de sources inconnues » pour votre navigateur.</li>
       <li>Appuyez sur « Installer ». L'application se met ensuite à jour toute seule.</li>
     </ol>
@@ -69,8 +69,10 @@
   <a class="link" href="/">استعمل الموقع بلاش تحميل<br /><span dir="ltr" lang="fr">Utiliser la version web</span></a>
 </main>
 <script>
-  fetch('/apk/manifest.json').then(function (r) { return r.json(); }).then(function (m) {
+  fetch('/apk/manifest.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (m) {
     document.getElementById('meta').textContent = 'APK · ' + Math.round(m.size / 1048576) + ' Mo · v' + m.version;
+    document.getElementById('get').href = '/download/' + m.file;
+    document.querySelectorAll('.file').forEach(function (e) { e.textContent = m.file; });
   }).catch(function () {});
 </script>
 </body>

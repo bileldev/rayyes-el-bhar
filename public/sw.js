@@ -12,6 +12,8 @@ self.addEventListener('push', (e) => {
       body: m.body || '',
       icon: '/pwa-192.png',
       tag: m.notification_id,
+      // Bouton ignoré par l'iPhone : toucher la notification ouvre la page qui a le même bouton.
+      actions: m.kind === 'app_update' ? [{ action: 'update', title: /[\u0600-\u06FF]/.test(m.title) ? 'حدّث' : 'Mettre à jour' }] : [],
       data: { url: m.url || '/notifications', notification_id: m.notification_id, request_id: m.request_id },
     }),
     self.navigator.setAppBadge && m.badge ? self.navigator.setAppBadge(m.badge).catch(() => {}) : null,
@@ -24,7 +26,7 @@ self.addEventListener('notificationclick', (e) => {
   e.waitUntil((async () => {
     const [win] = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     if (!win) return self.clients.openWindow(data.url);
-    win.postMessage({ type: 'open-notification', ...data });
+    win.postMessage({ type: 'open-notification', action: e.action, ...data });
     return win.focus();
   })());
 });
