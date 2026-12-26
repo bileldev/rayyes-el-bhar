@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Platform, View } from 'react-native';
-import { Redirect, router } from 'expo-router';
+import { Redirect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, ErrorText, Field, Notice, Screen, Text, errMsg } from '@/components/ui';
 import { SectionCard } from '@/components/SectionCard';
@@ -32,7 +32,8 @@ export default function Welcome() {
       } else {
         await api.signIn(email.trim(), password);
       }
-      router.replace('/');
+      // La session ouverte déclenche la redirection ci-dessus. Une seconde redirection ici
+      // ramenait à l'accueil quelqu'un qui avait déjà ouvert une partie de l'app.
     } catch (e) {
       setError(errMsg(e));
     } finally {
