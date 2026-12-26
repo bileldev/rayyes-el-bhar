@@ -177,7 +177,11 @@ export function createDemoApi(): Api {
       else { veh = { id: uuid(), driver_id: id, validated: false, ...v }; s.vehicles.push(veh); }
       await save(); return veh;
     },
-    async scanCarteGrise() { return { plate: '185 TUN 4321', type: 'camionnette', model: 'ISUZU NPR', capacity_kg: 3850 }; },
+    async scanCarteGrise(_image, side) {
+      return side === 'front'
+        ? { plate: '185 TUN 4321', type: 'camionnette', model: 'ISUZU NPR', capacity_kg: null, tax_id: '1234567A' }
+        : { plate: null, type: null, model: null, capacity_kg: 3850, tax_id: null };
+    },
     async uploadPhoto(uri) { return uri; },
 
     async listMyAvailabilities() {

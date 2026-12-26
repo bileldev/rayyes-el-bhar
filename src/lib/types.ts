@@ -50,7 +50,10 @@ export interface CarteGrise {
   type: Category | null;
   model: string | null;
   capacity_kg: number | null;
+  /** Seulement si la carte est au nom d'une société. */
+  tax_id: string | null;
 }
+export type CardSide = 'front' | 'back';
 
 export interface Location {
   id: number;
@@ -213,7 +216,7 @@ export interface Api {
   getMyVehicle(): Promise<Vehicle | null>;
   saveMyVehicle(v: Pick<Vehicle, 'type' | 'capacity_kg' | 'plate' | 'photo_url' | 'photos' | 'model' | 'tax_id'>): Promise<Vehicle>;
   /** Lit une carte grise (photo en data URI) pour remplir la fiche du véhicule. */
-  scanCarteGrise(image: string): Promise<CarteGrise>;
+  scanCarteGrise(image: string, side: CardSide): Promise<CarteGrise>;
   /** Envoie une photo (véhicule ou profil) et renvoie son adresse. */
   uploadPhoto(uri: string, mime: string): Promise<string>;
   getMySubscription(): Promise<Subscription | null>;

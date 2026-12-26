@@ -108,10 +108,10 @@ export function createSupabaseApi(url: string, key: string): Api {
         await sb.from('vehicles').upsert({ driver_id: id, ...v }, { onConflict: 'driver_id' }).select().single(),
       ) as Vehicle;
     },
-    async scanCarteGrise(image) {
+    async scanCarteGrise(image, side) {
       const token = (await sb.auth.getSession()).data.session?.access_token;
       if (!token) throw new Error('not_signed_in');
-      const res = await fetch(apiUrl('/api/carte-grise'), {
+      const res = await fetch(apiUrl(`/api/carte-grise?side=${side}`), {
         method: 'POST', body: image, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'text/plain' },
       });
       const body = await res.json().catch(() => null);
