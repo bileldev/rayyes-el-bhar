@@ -280,6 +280,9 @@ export function createSupabaseApi(url: string, key: string): Api {
     async adminValidateVehicle(id, ok) {
       check(await sb.rpc('validate_vehicle', { veh: id, ok }));
     },
+    async adminAnnounceUpdate() {
+      return check(await sb.rpc('announce_update')) as number;
+    },
     async adminStats() {
       const count = async (table: string, col: string, val: string) => {
         const r = await sb.from(table).select('*', { count: 'exact', head: true }).eq(col, val);

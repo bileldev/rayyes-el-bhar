@@ -233,5 +233,7 @@ export interface Api {
   adminReviewPayment(id: string, approve: boolean): Promise<void>;
   adminDrivers(): Promise<AdminDriver[]>;
   adminValidateVehicle(id: string, ok: boolean): Promise<void>;
+  /** Prévient les téléphones qu'une mise à jour est prête. Renvoie le nombre de personnes prévenues. */
+  adminAnnounceUpdate(): Promise<number>;
   adminStats(): Promise<{ drivers: number; patrons: number; open: number; delivered: number; revenue: number }>;
 }
